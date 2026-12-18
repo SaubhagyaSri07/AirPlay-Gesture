@@ -57,6 +57,7 @@ Five generated songs with tags and artwork were copied to the emulator's Music f
 | Delete refused in Android's dialog | Song stays |
 | Delete allowed | File, queue entry, playlists and favourites updated |
 | Remove from Favourites by swiping | File is kept |
+| Swipe the player down to close: from the middle, by flicking, small pull, inside the queue | Correct |
 | Missing file in the queue | Skipped, music continues |
 | Playlists: create, rename, delete, order, no duplicates | Correct |
 | Favourites: add, remove, newest first | Correct |
@@ -82,6 +83,8 @@ The proximity sensor was held still, as on the Redmi Note 10.
 - 0.3.1 installs and runs without crashes.
 - Its proximity sensor is virtual (Elliptic Labs, ultrasound). It reported "far" once and never noticed a hand, including during three calibrations.
 - Its light sensor fell from about 230 to 0 lux under a hand. Light-sensor mode was built from that recording.
+- 0.4.0 by hand, after calibration chose the light sensor: 24 gestures recognised (17 single, 6 double, 1 triple), no crashes. Four of them were made within seconds of the screen going off. Longer screen-off periods were not tested.
+- In about two places a further cover seems to have come just after the 0.8 s window. The Relaxed pace allows more time.
 
 ## OnePlus Nord 5, Android 16: real hand covers, 2026-12-19
 Sensor: tcs3720, reports only 0 or 5 cm, can wake the phone.

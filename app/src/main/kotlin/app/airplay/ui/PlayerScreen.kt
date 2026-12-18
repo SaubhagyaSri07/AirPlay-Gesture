@@ -82,7 +82,7 @@ fun PlayerScreen(model: LibraryViewModel, onClose: () -> Unit) {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
-            Modifier.systemBarsPadding(),
+            Modifier.fillMaxSize().systemBarsPadding(),
             list,
             contentPadding = PaddingValues(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
