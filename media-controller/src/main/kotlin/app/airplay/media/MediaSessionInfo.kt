@@ -19,6 +19,12 @@ data class MediaSessionInfo(
     /** Transport commands the app accepts, or null if it does not say. */
     val supported: Set<MediaCommand>? = null,
 ) {
+    /**
+     * False for a player that is merely open with nothing loaded, such as AIRPLAY's own.
+     * Commands must not go there instead of to a paused song in another app.
+     */
+    val hasContent get() = playing || title != null
+
     fun positionNow(elapsedRealtimeMs: Long): Long {
         val moved = if (playing) ((elapsedRealtimeMs - positionAtMs) * speed).toLong() else 0
         return (positionMs + moved).coerceIn(0, durationMs ?: Long.MAX_VALUE)

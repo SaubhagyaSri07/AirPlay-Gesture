@@ -2,8 +2,8 @@
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
-## Automated unit tests: 44 of 44 pass
-Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (9), noticing whether an app reacted (5), album and artist grouping (4). Android lint: 0 errors.
+## Automated unit tests: 45 of 45 pass
+Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4). Android lint: 0 errors.
 
 ## Emulator, Android 17 (API 37)
 The sensors were simulated. All passed.
@@ -38,6 +38,7 @@ The emulator had no Spotify or YouTube Music playback. The media session test us
 | Simulated covers change the song in a test player | Yes |
 | App that ignores media keys | Falls back to transport controls |
 | App that never reacts | Reported as no response |
+| Player open with nothing loaded | Ignored, so it cannot take commands meant for another app |
 | Notification access removed while running | No crash, falls back to media keys |
 
 Not tested: volume of music playing on another device, such as a speaker.

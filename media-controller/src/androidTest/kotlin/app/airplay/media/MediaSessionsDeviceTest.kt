@@ -91,6 +91,17 @@ class MediaSessionsDeviceTest {
         assertFalse(sessions.observe().first().hasAccess)
     }
 
+    @Test fun ignoresAPlayerWithNothingLoaded() {
+        val empty = MediaSession(context, "empty").apply { isActive = true }
+        try {
+            Thread.sleep(300)
+            val own = sessions.state().sessions!!.filter { it.packageName == context.packageName }
+            assertEquals(listOf("First song"), own.map { it.title })
+        } finally {
+            empty.release()
+        }
+    }
+
     @Test fun fallsBackWhenAnAppIgnoresMediaKeys() {
         ignoreKeys = true
         send(MediaCommand.PLAY_PAUSE, "pause")

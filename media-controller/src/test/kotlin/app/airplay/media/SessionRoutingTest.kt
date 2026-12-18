@@ -2,7 +2,9 @@ package app.airplay.media
 
 import android.media.session.PlaybackState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionRoutingTest {
@@ -21,6 +23,12 @@ class SessionRoutingTest {
 
     @Test fun `a pinned app that is not active never falls back`() =
         assertNull(chooseSession(listOf(playing), "missing"))
+
+    @Test fun `an empty player does not count, a paused song or an untitled stream does`() {
+        assertFalse(paused.hasContent)
+        assertTrue(paused.copy(title = "Song").hasContent)
+        assertTrue(playing.hasContent)
+    }
 
     @Test fun `no sessions`() = assertNull(chooseSession(emptyList(), null))
 

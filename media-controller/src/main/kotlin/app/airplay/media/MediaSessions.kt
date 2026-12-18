@@ -76,7 +76,8 @@ class MediaSessions(private val context: Context) {
         false
     }
 
-    internal fun active(): List<ActiveSession>? = controllers()?.map { ActiveSession(it, describe(it)) }
+    internal fun active(): List<ActiveSession>? =
+        controllers()?.map { ActiveSession(it, describe(it)) }?.filter { it.info.hasContent }
 
     private fun controllers(): List<MediaController>? = try {
         manager.getActiveSessions(accessComponent)
