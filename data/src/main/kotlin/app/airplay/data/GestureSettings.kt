@@ -13,6 +13,8 @@ import app.airplay.media.MediaCommand
 /** How long to wait for another cover. Longer is easier to perform, shorter reacts faster. */
 enum class GesturePace(val windowMs: Long) { RELAXED(1_100), BALANCED(800), QUICK(600) }
 
+enum class AppTheme { DARK, LIGHT, SAME_AS_PHONE }
+
 /** How sure the camera must be, and how long a palm or fist must be held. */
 enum class CameraCare(val minConfidence: Float, val holdMs: Long) {
     EASY(0.5f, 500), BALANCED(0.6f, 700), CAREFUL(0.7f, 1_000)
@@ -31,6 +33,7 @@ data class GestureSettings(
     val cooldownMs: Long = 700,
     val requireFaceUp: Boolean = true,
     val vibrate: Boolean = true,
+    val theme: AppTheme = AppTheme.DARK,
     /** Set by calibration of the proximity sensor. */
     val thresholdCm: Float? = null,
     /** Package of the app to control, or null to follow whatever is playing. */

@@ -1,11 +1,12 @@
 <resources>
     <color name="ink">#FF0E0F11</color>
+    <color name="window">#FFF7F5F1</color>
     <string name="app_name">AIRPLAY</string>
     <string name="channel_name">Gesture detection</string>
     <string name="notification_title">Gesture detection is on</string>
     <string name="notification_text">Use your hand above the phone to control music</string>
     <string name="notification_stop">Turn off</string>
-    <style name="Theme.Airplay" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/ink</item>
+    <style name="Theme.Airplay" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
     </style>
 </resources>

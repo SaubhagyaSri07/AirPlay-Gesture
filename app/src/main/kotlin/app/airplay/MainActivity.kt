@@ -1,6 +1,8 @@
 package app.airplay
 
 import android.Manifest
+import android.app.UiModeManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
@@ -10,7 +12,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.airplay.coreui.AirplayTheme
+import app.airplay.data.AppTheme
 import app.airplay.ui.AirplayRoot
 
 class MainActivity : ComponentActivity() {
@@ -23,11 +29,32 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(bars, bars)
         setContent {
-            AirplayTheme { AirplayRoot(model, library, onToggle = ::toggle) }
+            val theme = model.theme.collectAsStateWithLifecycle().value ?: return@setContent
+            val dark = when (theme) {
+                AppTheme.DARK -> true
+                AppTheme.LIGHT -> false
+                AppTheme.SAME_AS_PHONE -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bars, bars)
+            }
+            LaunchedEffect(theme) { rememberForStart(theme) }
+            AirplayTheme(dark) { AirplayRoot(model, library, onToggle = ::toggle) }
         }
+    }
+
+    /** Gives the window the right colour while the app is still starting. Android keeps this choice. */
+    private fun rememberForStart(theme: AppTheme) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (theme) {
+                AppTheme.DARK -> UiModeManager.MODE_NIGHT_YES
+                AppTheme.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                AppTheme.SAME_AS_PHONE -> UiModeManager.MODE_NIGHT_AUTO
+            },
+        )
     }
 
     override fun onStart() {

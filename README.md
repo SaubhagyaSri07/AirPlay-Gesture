@@ -70,6 +70,8 @@ artwork inside the files. Copy music to the phone's `Music` folder to add it.
 - Music keeps playing in the background, with controls in the notification, on the lock screen and on Bluetooth devices.
 - Gestures control the built-in player like any other app.
 
+The theme can be Dark, Light or Same as phone, under **Settings > Theme**.
+
 ## Permissions
 
 | Permission | Why |

@@ -44,6 +44,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val settings = app.settings.settings.map { it.usableOn(hardware) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GestureSettings())
 
+    /** Null until it has been read, so that the app never starts in the wrong colours. */
+    val theme = app.settings.settings.map { it.theme }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** Android offers no callback for this, so it is checked while a screen shows it. */
     val musicActive = flow {
         while (true) {

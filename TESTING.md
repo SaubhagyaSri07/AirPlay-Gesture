@@ -1,4 +1,4 @@
-# Test report: 0.5.2
+# Test report: 0.6.0
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
@@ -77,6 +77,9 @@ The proximity sensor was held still, as on the Redmi Note 10.
 | One, two and three covers | Recognised |
 | Screen off | Recognised |
 | Lamp switched off, then darkness | No gesture, shows "Too dark" |
+
+### Themes (0.6.0), same emulator
+Home, Library, player, Gestures and Settings were checked by eye in the light theme. Text contrast is 5.5 to 1 or better. The choice is kept after a restart, and Same as phone follows the system in both directions.
 
 ### Camera gestures (0.5.0), same emulator
 The recogniser was tested with photos of hands moved across camera-sized pictures.

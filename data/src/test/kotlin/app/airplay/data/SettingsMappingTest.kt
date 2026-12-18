@@ -26,6 +26,7 @@ class SettingsMappingTest {
             cooldownMs = 1_500,
             requireFaceUp = false,
             vibrate = false,
+            theme = AppTheme.SAME_AS_PHONE,
             thresholdCm = 3.5f,
             targetPackage = "com.example.player",
             actions = mapOf(

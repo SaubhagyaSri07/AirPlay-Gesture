@@ -3,6 +3,7 @@ package app.airplay.ui
 import app.airplay.GestureLogEntry
 import app.airplay.MusicGesture
 import app.airplay.camera.HandGesture
+import app.airplay.data.AppTheme
 import app.airplay.data.CameraCare
 import app.airplay.data.GesturePace
 import app.airplay.gesture.Posture
@@ -23,6 +24,12 @@ val HandGesture.label get() = when (this) {
     HandGesture.SWIPE_LEFT -> "Swipe left"
     HandGesture.MOVE_UP -> "Move hand up"
     HandGesture.MOVE_DOWN -> "Move hand down"
+}
+
+val AppTheme.label get() = when (this) {
+    AppTheme.DARK -> "Dark"
+    AppTheme.LIGHT -> "Light"
+    AppTheme.SAME_AS_PHONE -> "Same as phone"
 }
 
 val CameraCare.label get() = when (this) {

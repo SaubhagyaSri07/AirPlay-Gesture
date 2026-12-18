@@ -8,7 +8,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,7 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -26,6 +32,7 @@ import app.airplay.BuildConfig
 import app.airplay.MainViewModel
 import app.airplay.coreui.Section
 import app.airplay.coreui.SettingRow
+import app.airplay.data.AppTheme
 
 @Composable
 fun ColumnScope.SettingsScreen(model: MainViewModel, hasAudio: Boolean) {
@@ -41,6 +48,19 @@ fun ColumnScope.SettingsScreen(model: MainViewModel, hasAudio: Boolean) {
     }
 
     Text("Settings", style = MaterialTheme.typography.headlineMedium)
+
+    Section("Theme") {
+        val settings by model.settings.collectAsStateWithLifecycle()
+        Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppTheme.entries.forEach { theme ->
+                FilterChip(
+                    selected = settings.theme == theme,
+                    onClick = { model.change { it.copy(theme = theme) } },
+                    label = { Text(theme.label) },
+                )
+            }
+        }
+    }
 
     Section("Keep it running") {
         SettingRow(
