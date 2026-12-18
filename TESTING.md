@@ -89,6 +89,10 @@ Second round by hand, with the 0.8 s window:
 - Apple Music: 0.2.0 did not work. Android delivered the commands, but Apple Music ignored transport controls from AIRPLAY. It did obey a headset key sent from a computer.
 - 0.2.1 sends headset keys first, checks for a reaction and falls back. Confirmed by hand: 4 gestures in Apple Music and 11 in Spotify, covering play/pause, next and previous. The app reacted every time, to the first method tried.
 
+### Built-in player (0.3.1) on the same phone
+- Swiping songs and dragging the queue work and feel good by hand.
+- Not reported yet: Bluetooth buttons, unplugging headphones, scrolling the full library.
+
 ## Needs the Poco M4 Pro
 - [ ] Installs and opens on Android 13
 - [ ] Settings shows the proximity sensor and whether it can wake the phone
