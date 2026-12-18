@@ -9,6 +9,7 @@ Control the music on your Android phone by moving your hand above it.
 [![CI](https://github.com/SaubhagyaSri07/airplay-gesture-controller/actions/workflows/ci.yml/badge.svg)](https://github.com/SaubhagyaSri07/airplay-gesture-controller/actions/workflows/ci.yml)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+[![MIT licence](https://img.shields.io/badge/Licence-MIT-blue)](LICENSE)
 
 <img src="docs/screenshots/home.png" width="19%" alt="Home screen with the current song and gesture status"> <img src="docs/screenshots/library.png" width="19%" alt="Library of songs on the phone"> <img src="docs/screenshots/player.png" width="19%" alt="Player with queue"> <img src="docs/screenshots/gestures.png" width="19%" alt="Gesture settings"> <img src="docs/screenshots/library-light.png" width="19%" alt="Library in the light theme">
 
@@ -148,6 +149,10 @@ The rules that recognise gestures are plain Kotlin without Android code. They ar
 - Detection does not start by itself after the phone restarts. Open AIRPLAY once.
 - The queue is lost when Android stops the player. Playlists and favourites are kept.
 - Deleting songs needs Android 11 or later. Only 64-bit ARM phones are supported.
+
+## Licence
+
+AIRPLAY is available under the [MIT licence](LICENSE). The hand tracking model is Google's and keeps its own licence, see below.
 
 ## Credits
 
