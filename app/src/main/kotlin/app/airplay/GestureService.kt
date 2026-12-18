@@ -26,6 +26,8 @@ import app.airplay.camera.HandCamera
 import app.airplay.camera.HandEvent
 import app.airplay.gesture.DetectorEvent
 import app.airplay.gesture.HardwareInspector
+import app.airplay.gesture.Posture
+import app.airplay.gesture.PostureMonitor
 import app.airplay.gesture.ProximityGestureDetector
 import app.airplay.media.CommandOutcome
 import app.airplay.media.MediaCommand
@@ -37,6 +39,7 @@ class GestureService : LifecycleService() {
     private val hardware by lazy { HardwareInspector(this).inspect() }
     private lateinit var covers: ProximityGestureDetector
     private lateinit var camera: HandCamera
+    private lateinit var posture: PostureMonitor
     private var settings: GestureSettings? = null
     private var lastCoverMs = 0L
     private var lastHandMs = 0L
@@ -50,6 +53,7 @@ class GestureService : LifecycleService() {
         super.onCreate()
         covers = ProximityGestureDetector(this, lifecycleScope, ::onCoverEvent)
         camera = HandCamera(this, this, lifecycleScope, ::onHandEvent)
+        posture = PostureMonitor(this)
         val changes = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
         ContextCompat.registerReceiver(this, screen, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
@@ -101,13 +105,19 @@ class GestureService : LifecycleService() {
             !getSystemService(PowerManager::class.java).isInteractive -> null
             enterForeground(withCamera = true) -> {
                 camera.start(current.cameraConfig())
+                if (current.requireFaceUp) posture.start() else posture.stop()
                 GestureStatusHolder.update { it.copy(cameraOn = true, cameraProblem = null) }
                 return
             }
             else -> OPEN_TO_RESUME
         }
-        camera.stop()
+        stopCamera()
         GestureStatusHolder.update { it.copy(cameraOn = false, cameraProblem = problem) }
+    }
+
+    private fun stopCamera() {
+        camera.stop()
+        posture.stop()
     }
 
     private fun canUseCamera() =
@@ -116,7 +126,7 @@ class GestureService : LifecycleService() {
     override fun onDestroy() {
         unregisterReceiver(screen)
         covers.stop()
-        camera.stop()
+        stopCamera()
         GestureStatusHolder.update { GestureStatus(error = it.error, log = it.log) }
         super.onDestroy()
     }
@@ -128,6 +138,7 @@ class GestureService : LifecycleService() {
                 GestureStatusHolder.update { it.copy(near = event.near, reading = event.value, tooDark = event.tooDark) }
             }
             is DetectorEvent.Detected -> {
+                if (TouchGuard.active) return
                 val now = SystemClock.elapsedRealtime()
                 // A hand making a camera gesture can also cover the sensor. The first to notice wins.
                 if (now - lastHandMs < SAME_HAND_MS) return
@@ -135,6 +146,7 @@ class GestureService : LifecycleService() {
                 perform(MusicGesture.Cover(event.gesture), settings?.commandFor(event.gesture))
             }
             is DetectorEvent.Rejected -> {
+                if (TouchGuard.active) return
                 Log.i(TAG, "${event.gesture} rejected: ${event.posture}")
                 val command = settings?.commandFor(event.gesture) ?: return
                 GestureStatusHolder.log(MusicGesture.Cover(event.gesture), command, null, event.posture)
@@ -153,13 +165,22 @@ class GestureService : LifecycleService() {
             is HandEvent.Seen -> GestureStatusHolder.update { it.copy(hand = event.hand) }
             is HandEvent.Detected -> {
                 val now = SystemClock.elapsedRealtime()
-                if (now - lastCoverMs < SAME_HAND_MS) return
+                if (TouchGuard.active || now - lastCoverMs < SAME_HAND_MS) return
+                val gesture = MusicGesture.Hand(event.gesture)
+                val command = settings?.commandFor(event.gesture) ?: return
+                val lying = posture.posture()
+                // UNKNOWN passes: the guard is off, or the phone has no accelerometer.
+                if (lying == Posture.MOVING || lying == Posture.NOT_FACE_UP) {
+                    Log.i(TAG, "$gesture rejected: $lying")
+                    GestureStatusHolder.log(gesture, command, null, lying)
+                    return
+                }
                 lastHandMs = now
-                perform(MusicGesture.Hand(event.gesture), settings?.commandFor(event.gesture))
+                perform(gesture, command)
             }
             is HandEvent.Failed -> {
                 Log.w(TAG, "Camera stopped", event.reason)
-                camera.stop()
+                stopCamera()
                 GestureStatusHolder.update { it.copy(cameraOn = false, cameraProblem = OPEN_TO_RESUME) }
             }
         }

@@ -27,6 +27,7 @@ Turn on **Gestures > Use the front camera**, then hold your hand 20 to 40 cm abo
 
 - Pause briefly above the phone before you swipe or change the volume, and take your hand away between gestures.
 - "Up" is towards the top of the phone.
+- The phone must lie flat and still, unless you turn off **Only when lying face up**.
 - Works in any app while the screen is on. The camera stops when the screen goes off.
 - Pictures are checked on the phone with Google's MediaPipe, one at a time, and dropped. They are never saved or sent.
 - The camera uses much more battery than the cover gestures, so it is off until you turn it on.
@@ -118,6 +119,7 @@ Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 - The queue is not kept when Android stops the player. Playlists and favourites are.
 - Deleting songs needs Android 11 or later.
 - If a music file is moved or renamed, Android may treat it as a new song, and it drops out of playlists.
+- Gestures rest while you touch AIRPLAY's own screen. In other apps AIRPLAY cannot see touches, so a hand using the screen of a phone lying flat can trigger a gesture.
 - With the light sensor, gestures do not work in the dark, and someone's shadow can trigger them.
 - If Android stops AIRPLAY in the background, hand gestures may pause until you open the app again. Cover gestures resume by themselves.
 - AIRPLAY needs Android 9 or later and a 64-bit ARM phone.

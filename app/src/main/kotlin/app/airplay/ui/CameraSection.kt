@@ -91,7 +91,7 @@ internal fun CameraSection(model: MainViewModel, settings: GestureSettings, stat
                 model.change { it.copy(handActions = it.handActions + (gesture to command)) }
             }
         }
-        SettingRow("Tip", "Pause briefly above the phone before you swipe or move up or down. Take your hand away between gestures.")
+        SettingRow("Tip", "Lay the phone flat. Pause briefly above it before you swipe or move up or down. Take your hand away between gestures.")
     }
 }
 

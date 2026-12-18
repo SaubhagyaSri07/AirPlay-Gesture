@@ -10,8 +10,8 @@ android {
         applicationId = "app.airplay.gesture"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.5.0"
+        versionCode = 9
+        versionName = "0.5.1"
         // MediaPipe is large. Phones this app is meant for are arm64.
         ndk { abiFilters += "arm64-v8a" }
     }

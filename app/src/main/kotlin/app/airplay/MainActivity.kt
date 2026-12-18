@@ -3,6 +3,7 @@ package app.airplay
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -35,6 +36,16 @@ class MainActivity : ComponentActivity() {
         model.restoreService()
         model.checkAccess()
         library.checkPermission()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        TouchGuard.onTouch(event)
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onStop() {
+        TouchGuard.clear()
+        super.onStop()
     }
 
     private fun toggle(on: Boolean) {

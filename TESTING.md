@@ -1,4 +1,4 @@
-# Test report: 0.5.0
+# Test report: 0.5.1
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
@@ -104,6 +104,7 @@ Not tested: the case where Android refuses to restart the camera in the backgrou
 - In about two places a further cover seems to have come just after the 0.8 s window. The Relaxed pace allows more time.
 - 0.5.0 camera gestures by hand: all six work. The log has 7 palms, 2 fists, 2 swipes right, 1 left, 11 volume-up steps and 37 volume-down steps. No crashes and no camera failures.
 - Attempts were not counted, so this is not an accuracy figure. Swipes have had little testing. The many volume-down steps may include hands being lowered or taken away.
+- 0.5.0 problem: swiping the player down also covered the light sensor, which paused or resumed the music. The log shows two such covers while the page was swiped. 0.5.1 ignores gestures while AIRPLAY is touched and for 1.5 s after. Confirmed on the emulator, not yet on the phone.
 - Processor use with the camera on was 24% of one core in a single reading. Battery use has not been measured.
 
 ## OnePlus Nord 5, Android 16: real hand covers, 2026-12-19
