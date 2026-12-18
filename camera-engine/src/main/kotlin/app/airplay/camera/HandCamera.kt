@@ -114,9 +114,15 @@ class HandCamera(
                 report(HandEvent.Seen(hand))
                 if (gesture != null) report(HandEvent.Detected(gesture))
             } catch (e: RuntimeException) { // MediaPipe reports its errors this way.
-                closed = true
-                report(HandEvent.Failed(e))
+                fail(e)
+            } catch (e: LinkageError) { // Its native library or classes could not be loaded.
+                fail(e)
             }
+        }
+
+        private fun fail(reason: Throwable) {
+            closed = true
+            report(HandEvent.Failed(reason))
         }
 
         private fun report(event: HandEvent) {

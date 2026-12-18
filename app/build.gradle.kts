@@ -10,10 +10,18 @@ android {
         applicationId = "app.airplay.gesture"
         minSdk = 28
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.6.1"
+        versionCode = 13
+        versionName = "0.6.2"
         // MediaPipe is large. Phones this app is meant for are arm64.
         ndk { abiFilters += "arm64-v8a" }
+    }
+    buildTypes {
+        release {
+            // Signed afterwards by scripts/release.sh, so that no password is kept in the project.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
     // MediaPipe opens the hand model directly from the APK.
     androidResources { noCompress += "task" }

@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 
 /**
  * Moves photos of hands across camera-sized pictures and runs the real MediaPipe model on them.
- * The photos are not in the repository; see TESTING.md.
+ * The photos are not in the repository; see docs/TESTING.md.
  */
 @RunWith(AndroidJUnit4::class)
 class HandPipelineDeviceTest {

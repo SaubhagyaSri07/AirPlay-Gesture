@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.airplay.coreui.AirplayTheme
 import app.airplay.coreui.windowColor
@@ -38,7 +39,8 @@ class MainActivity : ComponentActivity() {
                 AppTheme.LIGHT -> false
                 AppTheme.SAME_AS_PHONE -> isSystemInDarkTheme()
             }
-            LaunchedEffect(dark) {
+            // Android resets the status bar icons when its own night mode changes, so follow that too.
+            LaunchedEffect(dark, LocalConfiguration.current.uiMode) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bars, bars)
                 // The manifest keeps the activity alive when the theme changes, so its window needs the new colour.

@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 
 /**
  * Plays real files through the real service. Needs three or more songs of at least
- * ten seconds in the media library; see TESTING.md.
+ * ten seconds in the media library; see docs/TESTING.md.
  */
 @RunWith(AndroidJUnit4::class)
 class PlaybackDeviceTest {

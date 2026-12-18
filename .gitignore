@@ -9,3 +9,4 @@ local.properties
 .kotlin/
 .github/modernize/
 camera-engine/src/androidTest/assets/
+release/

@@ -1,6 +1,12 @@
-# Test report: 0.6.1
+# Test report: 0.6.2
 
-**Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
+What has been tested, on what, and what has not. Results on real phones are kept apart from results on the emulator.
+
+| Phone | Android | Covers | Camera gestures | Notes |
+|---|---|---|---|---|
+| OnePlus Nord 5 | 16 | Proximity sensor | Not tested | Spotify, Apple Music and the built-in player work |
+| Redmi Note 10 | 12 (MIUI 14) | Light sensor | Work | Its proximity sensor does not notice a hand |
+| Poco M4 Pro | 13 | Not tested | Not tested | Target phone, checklist below |
 
 ## Automated unit tests: 75 of 75 pass
 Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (7), light-sensor covers including a recording from a Redmi Note 10 (7), hand movements (17), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4), queue order (3). Android lint: 0 errors.
@@ -81,6 +87,9 @@ The proximity sensor was held still, as on the Redmi Note 10.
 ### Themes (0.6.0), same emulator
 Home, Library, player, Gestures and Settings were checked by eye in the light theme. Text contrast is 5.5 to 1 or better. The choice is kept after a restart, and Same as phone follows the system in both directions.
 0.6.0 went black for a moment on every change on a Redmi Note 10, because Android restarted the screen. In 0.6.1 the screen is not restarted.
+
+### Release build (0.6.2), same emulator
+Shrinking the code first broke the camera: MediaPipe's logger looks itself up by class name. With that fixed, the hand model loads, the camera runs, and covers and the built-in player work. Recognising a real hand has not been tested in a release build.
 
 ### Camera gestures (0.5.0), same emulator
 The recogniser was tested with photos of hands moved across camera-sized pictures.

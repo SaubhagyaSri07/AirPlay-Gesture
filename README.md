@@ -1,127 +1,156 @@
-# AIRPLAY: gesture music controller
+<div align="center">
 
-Control music by passing a hand over the top of an Android phone.
-It controls any app that has an Android media session, such as Spotify or Apple Music, and has its own player for music stored on the phone.
+# AIRPLAY
 
-| Gesture | Default action |
+**Your Music. Your Movement. Zero Touch.**
+
+Control the music on your Android phone by moving your hand above it.
+
+[![CI](https://github.com/SaubhagyaSri07/airplay-gesture-controller/actions/workflows/ci.yml/badge.svg)](https://github.com/SaubhagyaSri07/airplay-gesture-controller/actions/workflows/ci.yml)
+![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+
+<img src="docs/screenshots/home.png" width="19%" alt="Home screen with the current song and gesture status"> <img src="docs/screenshots/library.png" width="19%" alt="Library of songs on the phone"> <img src="docs/screenshots/player.png" width="19%" alt="Player with queue"> <img src="docs/screenshots/gestures.png" width="19%" alt="Gesture settings"> <img src="docs/screenshots/library-light.png" width="19%" alt="Library in the light theme">
+
+</div>
+
+## What it does
+
+- **Cover gestures.** Pass your hand over the top of the phone once, twice or three times. Uses very little battery and works with the screen off.
+- **Hand gestures.** The front camera recognises swipes, an open palm, a fist, and your hand moving up or down.
+- **Works with your music app.** Controls Spotify, Apple Music and any other app with an Android media session.
+- **Built-in player.** Plays the music stored on your phone, with playlists, favourites and a queue you can rearrange.
+- **Private by design.** AIRPLAY has no internet permission. Camera pictures are checked on the phone and never saved.
+
+> **Status:** beta. Used by hand on a OnePlus Nord 5 (Android 16) and a Redmi Note 10 (Android 12). See the [test report](docs/TESTING.md) for what has and has not been tested.
+
+## Gestures
+
+Every gesture can be given another action, or switched off.
+
+| Cover the top of the phone | Default action |
 |---|---|
-| One cover | Play or pause |
-| Two quick covers | Next track |
-| Three quick covers | Previous track |
+| Once | Play or pause |
+| Twice, quickly | Next track |
+| Three times, quickly | Previous track |
 
-Each gesture can be changed to volume, mute or nothing. The sensors used cannot tell which way a hand moved.
-
-Covers are noticed by the proximity sensor or, on phones where that only reacts to a head during a call, by the light
-sensor. **Gestures > Calibrate** tests both with your hand and picks the one that works. The light sensor needs a lit room.
-
-## Hand gestures with the camera
-
-Turn on **Gestures > Use the front camera**, then hold your hand 20 to 40 cm above the phone in a lit room.
-
-| Gesture | Default action |
+| Hand above the camera | Default action |
 |---|---|
 | Open palm, held still | Play or pause |
 | Closed fist, held still | Mute or unmute |
-| Swipe right / left | Next / previous track |
-| Move hand up / down | Volume up / down, and further while you keep moving |
+| Swipe right or left | Next or previous track |
+| Move up or down | Volume up or down, further while you keep moving |
 
-- Pause briefly above the phone before you swipe or change the volume, and take your hand away between gestures.
-- "Up" is towards the top of the phone.
-- The phone must lie flat and still, unless you turn off **Only when lying face up**.
-- Works in any app while the screen is on. The camera stops when the screen goes off.
-- Pictures are checked on the phone with Google's MediaPipe, one at a time, and dropped. They are never saved or sent.
-- The camera uses much more battery than the cover gestures, so it is off until you turn it on.
+**Covers** use the proximity sensor. On some phones that sensor only notices a head during a call, so AIRPLAY can use the
+light sensor instead. **Gestures > Calibrate** tries both with your hand and picks the one that works.
 
-## Install on the Poco M4 Pro
+**Hand gestures** need a lit room. Hold your hand 20 to 40 cm above the phone, pause briefly before you swipe, and take
+your hand away between gestures. The camera runs only while the screen is on.
 
-1. Copy `app/build/outputs/apk/debug/app-debug.apk` to the phone, open it and allow installs from that app.
-   Over USB instead: enable USB debugging and **Install via USB** in Developer options, then run
-   `~/Library/Android/sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+To avoid accidents, gestures are ignored while the phone is in a pocket, being moved, or being touched inside AIRPLAY.
+
+## Install
+
+There is no published release yet, so [build the app](#build) first. Then:
+
+1. Copy the APK to the phone, open it and allow the installation.
 2. Open AIRPLAY and tap **Turn on detection**.
-3. In AIRPLAY's Settings tab, turn **Autostart** on and set **Battery saver** to **No restrictions**.
-   Without these, MIUI is likely to stop detection in the background.
-4. Start a song in Spotify or YouTube Music, lay the phone face up and cover the area next to the earpiece.
-5. If the circle never says **Covered**, run **Gestures > Calibrate** in a lit room. If some covers are missed, try the **Relaxed** pace.
+3. In **Gestures**, run **Calibrate** in a lit room.
+4. On Xiaomi, Redmi and Poco phones, open AIRPLAY's **Settings**, turn **Autostart** on and set **Battery saver** to **No restrictions**. Otherwise the phone may stop detection in the background.
 
-## Choose the app to control
+### Choose which app to control
 
-Open the **Apps** tab and tap **Open notification access**. AIRPLAY then shows the song that is playing and lets you
-pick **Whatever is playing** or one app. If you pick one app, gestures never go to another.
+Open **Apps** and allow notification access. Android shares what is playing only with apps that have it. AIRPLAY then
+shows the current song and lets you follow whatever is playing, or pick one app.
 
-Android 13 and later may show "Restricted setting" because the app was installed from a file:
-
-1. Try the switch once, so Android shows the message.
-2. Open AIRPLAY's app info, tap the three dots at the top right and choose **Allow restricted settings**.
-3. Try the switch again.
-
-Without access, gestures still work, and Android sends them to the app that played last.
-
-## Play music stored on the phone
-
-Open the **Library** tab and allow access to your music. AIRPLAY shows the songs Android has indexed, with the tags and
-artwork inside the files. Copy music to the phone's `Music` folder to add it.
-
-- Browse songs, albums, artists and playlists. Favourites is the first playlist.
-- Swipe a song left to add it to a playlist or delete it. Deleting removes the file from the phone for good, and Android
-  asks first. Inside a playlist or Favourites, the button only removes the song from that list.
-- The menu next to a song also has Play next, Add to queue and Add to favourites.
-- Tap the bar at the bottom for the full player: seek, shuffle, repeat, favourite and the queue.
-- In the queue, drag the three lines to reorder songs, or swipe left to remove one. It always shows the real play order, also while shuffling.
-- Music keeps playing in the background, with controls in the notification, on the lock screen and on Bluetooth devices.
-- Gestures control the built-in player like any other app.
-
-The theme can be Dark, Light or Same as phone, under **Settings > Theme**.
+If Android 13 or later says **Restricted setting**, try the switch once, then open AIRPLAY's app info, tap the three dots
+at the top right and choose **Allow restricted settings**.
 
 ## Permissions
 
-| Permission | Why |
-|---|---|
-| Notifications | Shows that detection is on, with an off button. Optional. |
-| Music and audio | Plays the music on the phone. Only the Library tab needs it. |
-| Camera | Sees hand gestures. Asked for only when you turn them on. |
-| Foreground service (camera) | Keeps hand gestures working while other apps are open |
-| Foreground service (media playback) | Keeps music playing in the background |
-| Foreground service (special use) | Keeps detection running while other apps are open |
-| Wake lock | Keeps the processor awake for at most 3 s after a cover, so gestures finish with the screen off |
-| Notification access | Shows the current song and lets you choose the app. Optional. On Android 12 and later, AIRPLAY asks Android to send it no notifications; on older versions it ignores them. |
-| Vibrate | Confirms a gesture |
+AIRPLAY works without any of the optional ones. Each is asked for only when its feature needs it.
 
-There is no internet permission.
+| Permission | Why | |
+|---|---|---|
+| Notification access | See the current song and choose the app to control. On Android 12 and later, AIRPLAY asks to receive no notifications. | Optional |
+| Music and audio | Play the music on the phone | Optional |
+| Camera | Recognise hand gestures | Optional |
+| Notifications | Show that detection is on, with an off button | Optional |
+| Foreground services, wake lock, vibrate | Keep detection and music running, and confirm gestures | Automatic |
 
 ## Build
 
-Needs Android Studio and SDK platform 37.0.
+You need Android Studio and SDK platform 37.0.
 
-    export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-    ./gradlew testDebugUnitTest :app:assembleDebug
+```bash
+git clone https://github.com/SaubhagyaSri07/airplay-gesture-controller.git
+cd airplay-gesture-controller
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew testDebugUnitTest :app:assembleDebug
+```
 
-The hand model in `camera-engine/src/main/assets` is Google's MediaPipe gesture recognizer (Apache 2.0).
+The APK is written to `app/build/outputs/apk/debug/`. The `JAVA_HOME` line is for macOS; elsewhere, use JDK 21 or later.
 
-Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
+<details>
+<summary><b>Release build</b></summary>
 
-## Modules
+A release is about a third smaller and must be signed with your own key. Create one once, outside the project:
 
-- `gesture-engine`: cover counting, light-sensor covers, calibration, posture guard, sensors. No UI.
-- `camera-engine`: hand tracking with CameraX and MediaPipe, and the rules that turn movement into gestures.
-- `media-controller`: finds media sessions, chooses the app, sends commands and volume changes.
-- `data`: saved settings, playlists and favourites (Room).
-- `core-ui`: theme and shared components.
-- `music-engine`: music library scanner, artwork and the Media3 playback service.
-- `app`: screens and the background service.
+```bash
+"$JAVA_HOME/bin/keytool" -genkeypair -v -keystore ~/airplay-release.jks -alias airplay -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Back up the key and its password. Without them, installed copies can never be updated. Then, on macOS:
+
+```bash
+scripts/release.sh ~/airplay-release.jks
+```
+
+The script asks for the password and writes the signed APK to `release/`. A release cannot be installed over a debug
+build, because the two are signed differently.
+
+</details>
+
+## How it is built
+
+Kotlin, Jetpack Compose and Material 3, with Media3, CameraX, MediaPipe, Room and DataStore.
+
+```mermaid
+flowchart LR
+    S[Proximity or light sensor] --> G[gesture-engine]
+    C[Front camera] --> H[camera-engine]
+    G --> A[app: GestureService]
+    H --> A
+    A --> M[media-controller]
+    M --> X[Spotify and other apps]
+    M --> P[music-engine]
+```
+
+| Module | Responsibility |
+|---|---|
+| `app` | Screens and the background service that connects gestures to music |
+| `gesture-engine` | Counts covers, calibrates the sensors and checks how the phone lies |
+| `camera-engine` | Tracks the hand and turns its movement into gestures |
+| `media-controller` | Finds media sessions, sends commands and checks that the app reacted |
+| `music-engine` | Scans the music library and plays it in the background |
+| `data` | Settings, playlists and favourites |
+| `core-ui` | Theme and shared components |
+
+The rules that recognise gestures are plain Kotlin without Android code. They are tested with recordings from real phones.
 
 ## Known limitations
 
-- One cover acts after a delay (0.8 s by default), because a second cover might follow.
-- With notification access, AIRPLAY checks that the app reacted and says so if it did not. Without access it cannot check.
+- One cover acts after a short delay (0.8 s by default), because a second cover might follow.
+- The light sensor does not work in the dark, and someone's shadow can trigger it.
+- The camera uses noticeably more battery than covers. It is off until you turn it on.
+- AIRPLAY cannot see touches in other apps. If you use the screen of a phone lying flat, your hand can trigger a gesture.
 - Apps without a media session cannot be controlled, and an app can refuse a command, for example during an advert.
-- Some apps share artwork only as a link. AIRPLAY then shows a placeholder.
-- Detection does not start by itself after a reboot. Open AIRPLAY once.
-- If no music app has been used since a reboot, there may be nothing to receive a command.
-- The queue is not kept when Android stops the player. Playlists and favourites are.
-- Deleting songs needs Android 11 or later.
-- If a music file is moved or renamed, Android may treat it as a new song, and it drops out of playlists.
-- Gestures rest while you touch AIRPLAY's own screen. In other apps AIRPLAY cannot see touches, so a hand using the screen of a phone lying flat can trigger a gesture.
-- With the light sensor, gestures do not work in the dark, and someone's shadow can trigger them.
-- If Android stops AIRPLAY in the background, hand gestures may pause until you open the app again. Cover gestures resume by themselves.
-- AIRPLAY needs Android 9 or later and a 64-bit ARM phone.
-- The release APK needs a signing key, which has not been created.
+- Detection does not start by itself after the phone restarts. Open AIRPLAY once.
+- The queue is lost when Android stops the player. Playlists and favourites are kept.
+- Deleting songs needs Android 11 or later. Only 64-bit ARM phones are supported.
+
+## Credits
+
+Hand tracking uses Google's [MediaPipe Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) model, under the Apache 2.0 licence.
+
+AIRPLAY is an independent project. It is not affiliated with, or endorsed by, Apple Inc. or its AirPlay technology, nor any of the music services named here.
