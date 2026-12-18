@@ -3,6 +3,7 @@ package app.airplay
 import android.Manifest
 import android.app.UiModeManager
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
@@ -16,6 +17,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.airplay.coreui.AirplayTheme
+import app.airplay.coreui.windowColor
 import app.airplay.data.AppTheme
 import app.airplay.ui.AirplayRoot
 
@@ -39,6 +41,8 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bars, bars)
+                // The manifest keeps the activity alive when the theme changes, so its window needs the new colour.
+                window.setBackgroundDrawable(ColorDrawable(windowColor(dark)))
             }
             LaunchedEffect(theme) { rememberForStart(theme) }
             AirplayTheme(dark) { AirplayRoot(model, library, onToggle = ::toggle) }

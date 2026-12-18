@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -69,6 +70,9 @@ private val Type = Typography().run {
         titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
     )
 }
+
+/** Background of the window behind the app's content. */
+fun windowColor(dark: Boolean): Int = (if (dark) DarkColors else LightColors).background.toArgb()
 
 @Composable
 fun AirplayTheme(dark: Boolean, content: @Composable () -> Unit) =

@@ -1,4 +1,4 @@
-# Test report: 0.6.0
+# Test report: 0.6.1
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
@@ -80,6 +80,7 @@ The proximity sensor was held still, as on the Redmi Note 10.
 
 ### Themes (0.6.0), same emulator
 Home, Library, player, Gestures and Settings were checked by eye in the light theme. Text contrast is 5.5 to 1 or better. The choice is kept after a restart, and Same as phone follows the system in both directions.
+0.6.0 went black for a moment on every change on a Redmi Note 10, because Android restarted the screen. In 0.6.1 the screen is not restarted.
 
 ### Camera gestures (0.5.0), same emulator
 The recogniser was tested with photos of hands moved across camera-sized pictures.
