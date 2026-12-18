@@ -1,9 +1,9 @@
-# Test report: 0.3.0-m3
+# Test report: 0.3.1-m3
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
-## Automated unit tests: 45 of 45 pass
-Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4). Android lint: 0 errors.
+## Automated unit tests: 48 of 48 pass
+Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4), queue order (3). Android lint: 0 errors.
 
 ## Emulator, Android 17 (API 37)
 The sensors were simulated. All passed.
@@ -51,6 +51,12 @@ Five generated songs with tags and artwork were copied to the emulator's Music f
 | Title, artist, album, track number and artwork read from the files | Correct |
 | Play, pause, next, previous, seek, shuffle, repeat modes | Correct |
 | Play next, remove from queue, jump in queue | Correct |
+| Reorder the queue, with shuffle on and off | Plays in the new order |
+| Drag through a queue of 34 songs | Scrolls at both edges |
+| Swipe a song left: add to playlist, delete | Correct |
+| Delete refused in Android's dialog | Song stays |
+| Delete allowed | File, queue entry, playlists and favourites updated |
+| Remove from Favourites by swiping | File is kept |
 | Missing file in the queue | Skipped, music continues |
 | Playlists: create, rename, delete, order, no duplicates | Correct |
 | Favourites: add, remove, newest first | Correct |

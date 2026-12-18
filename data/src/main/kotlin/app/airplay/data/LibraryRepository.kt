@@ -24,6 +24,9 @@ class LibraryRepository internal constructor(private val dao: LibraryDao) {
     suspend fun addToPlaylist(playlistId: Long, songId: Long) = dao.addToPlaylist(playlistId, songId)
     suspend fun removeFromPlaylist(playlistId: Long, songId: Long) = dao.removeFromPlaylist(playlistId, songId)
 
+    /** Call after the song's file was deleted. */
+    suspend fun forget(songId: Long) = dao.forget(songId)
+
     suspend fun setFavourite(songId: Long, favourite: Boolean) =
         if (favourite) dao.insert(FavouriteRow(songId, System.currentTimeMillis())) else dao.removeFavourite(songId)
 }

@@ -32,7 +32,8 @@ class PlaybackDeviceTest {
     @After fun tearDown() {
         if (!::player.isInitialized) return
         onMain {
-            repeat(player.state.value.queue.size) { player.removeFromQueue(0) }
+            player.clearQueue()
+            player.setShuffle(false)
             player.setRepeat(RepeatMode.OFF)
             player.release()
         }
@@ -70,10 +71,42 @@ class PlaybackDeviceTest {
         await("two queued") { it.queue.size == 2 }
         onMain { player.playNext(songs[2]) }
         await("inserted next") { state -> state.queue.map { it.songId } == listOf(songs[0], songs[2], songs[1]).map { it.id } }
-        onMain { player.removeFromQueue(2) }
+        onMain { player.removeFromQueue(player.state.value.queue[2]) }
         await("removed") { it.queue.size == 2 }
-        onMain { player.jumpTo(1) }
+        onMain { player.jumpTo(player.state.value.queue[1]) }
         await("jumped") { it.index == 1 && it.playing }
+    }
+
+    @Test fun reordersTheQueue() {
+        onMain { player.play(songs, 0) }
+        await("queued") { it.queue.size == songs.size && it.playing }
+        val expected = ids().moved(0, 2)
+        onMain { player.move(0, 2) }
+        await("moved, still on the same song") { s -> s.queue.map { it.songId } == expected && s.index == 2 && s.playing }
+    }
+
+    @Test fun shuffledQueueShowsWhatPlaysNext() {
+        onMain { player.shuffle(songs) }
+        await("starts at the top") { it.shuffle && it.queue.size == songs.size && it.index == 0 && it.playing }
+        val expected = ids().moved(songs.size - 1, 1)
+        onMain { player.move(songs.size - 1, 1) }
+        await("moved up") { s -> s.queue.map { it.songId } == expected }
+        onMain { player.next() }
+        await("the moved song plays next") { it.index == 1 && it.current?.songId == expected[1] }
+        onMain { player.playNext(songs[0]) }
+        await("play next while shuffling") { it.queue.size == songs.size + 1 && it.queue[2].songId == songs[0].id }
+        assertEquals("keys stay unique", songs.size + 1, player.state.value.queue.map { it.key }.distinct().size)
+        onMain { player.setShuffle(false) }
+        await("original order") { s -> s.queue.take(songs.size).map { it.songId } == songs.map { it.id } }
+    }
+
+    private fun ids() = player.state.value.queue.map { it.songId }
+
+    @Test fun removesEveryCopyOfADeletedSong() {
+        onMain { player.play(songs.take(2) + songs[0], 1) }
+        await("queued") { it.queue.size == 3 }
+        onMain { player.removeFromQueue(songs[0].id) }
+        await("removed") { it.queue.size == 1 && it.current?.songId == songs[1].id }
     }
 
     @Test fun shuffleAndRepeatModes() {

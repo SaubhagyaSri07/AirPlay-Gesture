@@ -38,6 +38,16 @@ class LibraryRepositoryDeviceTest {
         assertTrue(database.library().playlistSongs().first().isEmpty())
     }
 
+    @Test fun aDeletedSongLeavesPlaylistsAndFavourites(): Unit = runBlocking {
+        val id = library.createPlaylist("Mix")
+        library.addToPlaylist(id, 1)
+        library.addToPlaylist(id, 2)
+        library.setFavourite(1, true)
+        library.forget(1)
+        assertEquals(listOf(2L), library.playlists.first().single().songIds)
+        assertTrue(library.favourites.first().isEmpty())
+    }
+
     @Test fun favouritesAreNewestFirst(): Unit = runBlocking {
         library.setFavourite(1, true)
         delay(5)

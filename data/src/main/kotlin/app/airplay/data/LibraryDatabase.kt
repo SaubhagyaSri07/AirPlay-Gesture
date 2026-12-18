@@ -72,6 +72,15 @@ internal abstract class LibraryDao {
 
     @Query("DELETE FROM favourites WHERE songId = :songId")
     abstract suspend fun removeFavourite(songId: Long)
+
+    @Query("DELETE FROM playlist_songs WHERE songId = :songId")
+    protected abstract suspend fun removeFromAllPlaylists(songId: Long)
+
+    @Transaction
+    open suspend fun forget(songId: Long) {
+        removeFromAllPlaylists(songId)
+        removeFavourite(songId)
+    }
 }
 
 @Database(entities = [PlaylistRow::class, PlaylistSongRow::class, FavouriteRow::class], version = 1)

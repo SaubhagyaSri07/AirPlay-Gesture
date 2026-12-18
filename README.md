@@ -40,8 +40,12 @@ Without access, gestures still work, and Android sends them to the app that play
 Open the **Library** tab and allow access to your music. AIRPLAY shows the songs Android has indexed, with the tags and
 artwork inside the files. Copy music to the phone's `Music` folder to add it.
 
-- Browse songs, albums, artists, playlists and favourites. The menu next to a song has Play next, Add to queue and Add to playlist.
+- Browse songs, albums, artists and playlists. Favourites is the first playlist.
+- Swipe a song left to add it to a playlist or delete it. Deleting removes the file from the phone for good, and Android
+  asks first. Inside a playlist or Favourites, the button only removes the song from that list.
+- The menu next to a song also has Play next, Add to queue and Add to favourites.
 - Tap the bar at the bottom for the full player: seek, shuffle, repeat, favourite and the queue.
+- In the queue, drag the three lines to reorder songs, or swipe left to remove one. It always shows the real play order, also while shuffling.
 - Music keeps playing in the background, with controls in the notification, on the lock screen and on Bluetooth devices.
 - Gestures control the built-in player like any other app.
 
@@ -86,6 +90,6 @@ Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 - Detection does not start by itself after a reboot. Open AIRPLAY once.
 - If no music app has been used since a reboot, there may be nothing to receive a command.
 - The queue is not kept when Android stops the player. Playlists and favourites are.
-- The queue cannot be reordered by dragging. Use Play next instead.
+- Deleting songs needs Android 11 or later.
 - If a music file is moved or renamed, Android may treat it as a new song, and it drops out of playlists.
 - The release APK needs a signing key, which has not been created.

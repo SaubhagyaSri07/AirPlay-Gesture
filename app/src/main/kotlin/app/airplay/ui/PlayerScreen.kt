@@ -1,7 +1,6 @@
 package app.airplay.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,9 +75,15 @@ fun PlayerScreen(model: LibraryViewModel, onClose: () -> Unit) {
     // The queue can empty while this is open.
     LaunchedEffect(song == null) { if (song == null) onClose() }
 
+    val list = rememberLazyListState()
+    val drag = rememberQueueDrag(list, state.queue, model.player::move)
+    var swiped by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(list.isScrollInProgress) { swiped = null }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
             Modifier.systemBarsPadding(),
+            list,
             contentPadding = PaddingValues(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -127,27 +133,24 @@ fun PlayerScreen(model: LibraryViewModel, onClose: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            itemsIndexed(state.queue) { index, item ->
-                val current = index == state.index
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(if (current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.background)
-                        .clickable { model.player.jumpTo(index) }
-                        .padding(start = 28.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SongText(item, Modifier.weight(1f), highlight = current)
-                    IconButton(onClick = { model.player.removeFromQueue(index) }) {
-                        Icon(painterResource(R.drawable.ic_close), "Remove ${item.title} from queue")
-                    }
-                }
+            items(drag.rows, key = { it.key }) { item ->
+                QueueRow(
+                    item,
+                    current = item.key == song?.key,
+                    drag = drag,
+                    swiped = swiped == item.key,
+                    onSwipe = { swiped = if (it) item.key else null },
+                    onPlay = { model.player.jumpTo(item) },
+                    onRemove = { model.player.removeFromQueue(item) },
+                    modifier = if (drag.isDragging(item.key)) Modifier else Modifier.animateItem(),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SongText(song: QueueItem, modifier: Modifier, highlight: Boolean = false) = Column(modifier) {
+internal fun SongText(song: QueueItem, modifier: Modifier, highlight: Boolean = false) = Column(modifier) {
     Text(
         song.title,
         color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

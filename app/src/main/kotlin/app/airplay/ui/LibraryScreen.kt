@@ -1,8 +1,11 @@
 package app.airplay.ui
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,13 +54,40 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.airplay.Library
 import app.airplay.LibraryViewModel
+import app.airplay.coreui.AddColor
+import app.airplay.coreui.DeleteColor
 import app.airplay.coreui.R
+import app.airplay.coreui.SwipeAction
+import app.airplay.coreui.SwipeRow
 import app.airplay.data.Playlist
 import app.airplay.music.Song
+import app.airplay.music.SongDeletion
 
 private enum class Shelf(val label: String) {
-    SONGS("Songs"), ALBUMS("Albums"), ARTISTS("Artists"), PLAYLISTS("Playlists"), FAVOURITES("Favourites")
+    SONGS("Songs"), ALBUMS("Albums"), ARTISTS("Artists"), PLAYLISTS("Playlists")
 }
+
+/** Key of the favourites page, which sits among the playlists. Playlist ids are numbers. */
+private const val FAVOURITES = "favourites"
+
+private class SongPage(
+    val title: String,
+    val subtitle: String,
+    val songs: List<Song>,
+    val playlist: Playlist? = null,
+)
+
+/** What a song list lets you do with a song, by swiping or from its menu. */
+private class SongActions(
+    val openRow: Long?,
+    val setOpenRow: (Long?) -> Unit,
+    val addToPlaylist: (Song) -> Unit,
+    /** Null where Android cannot delete files for an app. */
+    val deleteFile: ((Song) -> Unit)?,
+    /** Set in playlists and favourites, where the trash button must not touch the file. */
+    val removeFromHere: ((Song) -> Unit)? = null,
+    val inPlaylist: Boolean = false,
+)
 
 @Composable
 fun LibraryScreen(model: LibraryViewModel, modifier: Modifier = Modifier) {
@@ -98,7 +132,27 @@ private fun Shelves(model: LibraryViewModel, modifier: Modifier) {
     /** Album id, artist name or playlist id of the open detail page. */
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var naming by remember { mutableStateOf(false) }
+    var openRow by remember { mutableStateOf<Long?>(null) }
+    var choosing by remember { mutableStateOf<Song?>(null) }
     BackHandler(open != null) { open = null }
+
+    val list = rememberLazyListState()
+    LaunchedEffect(list.isScrollInProgress, shelf, open) { openRow = null }
+
+    val context = LocalContext.current
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
+    val confirmDelete = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        if (it.resultCode == Activity.RESULT_OK) deleting?.let(model::onDeleted)
+        deleting = null
+    }
+    val deleteFile: ((Song) -> Unit)? = if (SongDeletion.supported) {
+        { song ->
+            deleting = song.id
+            confirmDelete.launch(IntentSenderRequest.Builder(SongDeletion.request(context, song.id)).build())
+        }
+    } else {
+        null
+    }
 
     val library = loaded
     if (library == null) {
@@ -106,24 +160,39 @@ private fun Shelves(model: LibraryViewModel, modifier: Modifier) {
         return
     }
     val playlist = playlists.find { shelf == Shelf.PLAYLISTS && it.id.toString() == open }
-    val detail: Triple<String, String, List<Song>>? = open?.let { key ->
+    val page: SongPage? = open?.let { key ->
         when (shelf) {
-            Shelf.ALBUMS -> library.albums.find { it.id.toString() == key }?.let { Triple(it.title, it.artist, it.songs) }
-            Shelf.ARTISTS -> library.artists.find { it.name == key }?.let { Triple(it.name, songCount(it.songs.size), it.songs) }
-            else -> playlist?.let { list ->
-                library.find(list.songIds).let { Triple(list.name, songCount(it.size), it) }
+            Shelf.ALBUMS -> library.albums.find { it.id.toString() == key }?.let { SongPage(it.title, it.artist, it.songs) }
+            Shelf.ARTISTS -> library.artists.find { it.name == key }?.let { SongPage(it.name, songCount(it.songs.size), it.songs) }
+            else -> if (key == FAVOURITES) {
+                library.find(favourites).let { SongPage("Favourites", songCount(it.size), it) }
+            } else {
+                playlist?.let { saved ->
+                    library.find(saved.songIds).let { SongPage(saved.name, songCount(it.size), it, saved) }
+                }
             }
         }
     }
 
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 24.dp)) {
-        if (detail != null) {
+    val removeFromHere: ((Song) -> Unit)? = when {
+        playlist != null -> { song -> model.removeFromPlaylist(playlist.id, song.id) }
+        open == FAVOURITES -> { song -> model.setFavourite(song.id, false) }
+        else -> null
+    }
+    val actions = SongActions(openRow, { openRow = it }, { choosing = it }, deleteFile, removeFromHere, playlist != null)
+
+    LazyColumn(modifier.fillMaxSize(), list, contentPadding = PaddingValues(vertical = 24.dp)) {
+        if (page != null) {
             item {
-                DetailHeader(detail.first, detail.second, onBack = { open = null }) {
+                DetailHeader(page.title, page.subtitle, onBack = { open = null }) {
                     if (playlist != null) PlaylistMenu(model, playlist, onDeleted = { open = null })
                 }
             }
-            songs(model, detail.third, playlist, "This playlist is empty. Add songs from the menu next to any song.")
+            songs(
+                model, page.songs, actions,
+                if (open == FAVOURITES) "No favourites yet. Tap the heart in the player, or use the menu next to a song."
+                else "This playlist is empty. Swipe a song left to add it here.",
+            )
             return@LazyColumn
         }
         item {
@@ -143,11 +212,8 @@ private fun Shelves(model: LibraryViewModel, modifier: Modifier) {
         }
         when (shelf) {
             Shelf.SONGS -> songs(
-                model, library.songs, null,
+                model, library.songs, actions,
                 "No music found. Copy songs to the Music folder on this phone and they will appear here.",
-            )
-            Shelf.FAVOURITES -> songs(
-                model, library.find(favourites), null, "Tap the heart in the player, or use the menu next to a song.",
             )
             Shelf.ALBUMS -> items(library.albums, key = { it.id }) { album ->
                 LibraryRow(album.title, "${album.artist}, ${songCount(album.songs.size)}", onClick = { open = album.id.toString() }) {
@@ -166,6 +232,17 @@ private fun Shelves(model: LibraryViewModel, modifier: Modifier) {
                         Text("New playlist", Modifier.padding(start = 8.dp))
                     }
                 }
+                item(key = FAVOURITES) {
+                    LibraryRow("Favourites", songCount(library.find(favourites).size), onClick = { open = FAVOURITES }) {
+                        Box(
+                            Modifier.size(52.dp).clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(painterResource(R.drawable.ic_heart_filled), null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
                 items(playlists, key = { it.id }) { list ->
                     val found = library.find(list.songIds)
                     LibraryRow(list.name, songCount(found.size), onClick = { open = list.id.toString() }) {
@@ -175,10 +252,11 @@ private fun Shelves(model: LibraryViewModel, modifier: Modifier) {
             }
         }
     }
+    choosing?.let { PlaylistChooser(model, it, onDismiss = { choosing = null }) }
     if (naming) NameDialog("New playlist", "", onDismiss = { naming = false }) { model.createPlaylist(it, null) }
 }
 
-private fun LazyListScope.songs(model: LibraryViewModel, songs: List<Song>, playlist: Playlist?, ifEmpty: String) {
+private fun LazyListScope.songs(model: LibraryViewModel, songs: List<Song>, actions: SongActions, ifEmpty: String) {
     if (songs.isEmpty()) {
         item {
             Text(
@@ -199,12 +277,27 @@ private fun LazyListScope.songs(model: LibraryViewModel, songs: List<Song>, play
         }
     }
     itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-        LibraryRow(
-            song.title,
-            song.artist,
-            onClick = { model.player.play(songs, index) },
-            trailing = { SongMenu(model, song, playlist) },
-        ) { SongArtwork(model.artwork, song.id, Modifier.size(52.dp)) }
+        SwipeRow(
+            open = actions.openRow == song.id,
+            onOpenChange = { actions.setOpenRow(if (it) song.id else null) },
+            actions = listOfNotNull(
+                SwipeAction("Playlist", R.drawable.ic_playlist_add, AddColor) { actions.addToPlaylist(song) },
+                actions.removeFromHere?.let { remove ->
+                    SwipeAction("Remove", R.drawable.ic_trash, DeleteColor) { remove(song) }
+                } ?: actions.deleteFile?.let { delete ->
+                    SwipeAction("Delete", R.drawable.ic_trash, DeleteColor) { delete(song) }
+                },
+            ),
+            modifier = Modifier.animateItem(),
+        ) { rowModifier ->
+            LibraryRow(
+                song.title,
+                song.artist,
+                onClick = { model.player.play(songs, index) },
+                modifier = rowModifier,
+                trailing = { SongMenu(model, song, actions) },
+            ) { SongArtwork(model.artwork, song.id, Modifier.size(52.dp)) }
+        }
     }
 }
 
@@ -229,11 +322,12 @@ private fun LibraryRow(
     title: String,
     detail: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
     leading: @Composable () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -253,10 +347,9 @@ private fun LibraryRow(
 }
 
 @Composable
-private fun SongMenu(model: LibraryViewModel, song: Song, playlist: Playlist?) {
+private fun SongMenu(model: LibraryViewModel, song: Song, actions: SongActions) {
     val favourites by model.favourites.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
-    var choosing by remember { mutableStateOf(false) }
     val favourite = song.id in favourites
     Box {
         IconButton(onClick = { open = true }) {
@@ -268,16 +361,16 @@ private fun SongMenu(model: LibraryViewModel, song: Song, playlist: Playlist?) {
                 DropdownMenuItem(text = { Text(label) }, onClick = { open = false; action() })
             option("Play next") { model.player.playNext(song) }
             option("Add to queue") { model.player.addToQueue(song) }
-            option("Add to playlist") { choosing = true }
+            option("Add to playlist") { actions.addToPlaylist(song) }
             option(if (favourite) "Remove from favourites" else "Add to favourites") {
                 model.setFavourite(song.id, !favourite)
             }
-            if (playlist != null) {
-                option("Remove from this playlist") { model.removeFromPlaylist(playlist.id, song.id) }
+            if (actions.removeFromHere != null && actions.inPlaylist) {
+                option("Remove from this playlist") { actions.removeFromHere(song) }
             }
+            if (actions.deleteFile != null) option("Delete from phone") { actions.deleteFile(song) }
         }
     }
-    if (choosing) PlaylistChooser(model, song, onDismiss = { choosing = false })
 }
 
 @Composable

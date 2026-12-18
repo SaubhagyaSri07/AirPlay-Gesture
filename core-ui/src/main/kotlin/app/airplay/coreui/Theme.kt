@@ -14,6 +14,10 @@ private val Ink = Color(0xFF0E0F11)
 private val Charcoal = Color(0xFF191B1E)
 private val Paper = Color(0xFFF0EEEA)
 
+/** Backgrounds of swipe actions, dark enough for white icons and text. */
+val AddColor = Color(0xFF2F6F8F)
+val DeleteColor = Color(0xFFB3382C)
+
 private val Colors = darkColorScheme(
     primary = Amber,
     onPrimary = Color(0xFF2B1800),

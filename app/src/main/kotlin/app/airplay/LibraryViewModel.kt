@@ -73,6 +73,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         if (firstSong != null) addToPlaylist(id, firstSong)
     }
 
+    /** Call once Android has deleted the file. */
+    fun onDeleted(songId: Long) {
+        player.removeFromQueue(songId)
+        edit { forget(songId) }
+    }
+
     private fun edit(change: suspend LibraryRepository.() -> Unit) {
         viewModelScope.launch { store.change() }
     }

@@ -2,11 +2,15 @@ package app.airplay.music
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import java.util.concurrent.ExecutionException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,10 +18,20 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class RepeatMode { OFF, ALL, ONE }
 
-data class QueueItem(val songId: Long, val title: String, val artist: String)
+data class QueueItem(
+    /** Unique in the queue, even when a song is in it twice. */
+    val key: String,
+    val songId: Long,
+    val title: String,
+    val artist: String,
+    /** The player's own index, which differs from the place in the queue while shuffling. */
+    internal val playerIndex: Int,
+)
 
 data class PlayerState(
+    /** In the order the songs will play. */
     val queue: List<QueueItem> = emptyList(),
+    /** Place of the current song in [queue]. */
     val index: Int = 0,
     val playing: Boolean = false,
     val durationMs: Long = 0,
@@ -51,7 +65,10 @@ class PlayerConnection(context: Context) {
             controller = connected
             connected.addListener(object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) =
-                    publish(player, events.contains(Player.EVENT_TIMELINE_CHANGED))
+                    publish(
+                        player,
+                        events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED),
+                    )
             })
             publish(connected, queueChanged = true)
             waiting.forEach { it(connected) }
@@ -68,8 +85,9 @@ class PlayerConnection(context: Context) {
 
     fun shuffle(songs: List<Song>) = withPlayer {
         if (songs.isEmpty()) return@withPlayer
-        it.shuffleModeEnabled = true
+        it.shuffleModeEnabled = false
         start(it, songs, songs.indices.random())
+        it.shuffleModeEnabled = true // Switching it on now shuffles starting from the chosen song.
     }
 
     private fun start(player: Player, songs: List<Song>, index: Int) {
@@ -78,19 +96,37 @@ class PlayerConnection(context: Context) {
         player.play()
     }
 
+    @OptIn(UnstableApi::class)
     fun playNext(song: Song) = withPlayer {
         if (it.mediaItemCount == 0) start(it, listOf(song), 0)
-        else it.addMediaItem(it.currentMediaItemIndex + 1, song.toMediaItem())
+        else it.send(QueueCommands.PLAY_NEXT) { putBundle(QueueCommands.ITEM, song.toMediaItem().toBundle()) }
     }
 
     fun addToQueue(song: Song) = withPlayer {
         if (it.mediaItemCount == 0) start(it, listOf(song), 0) else it.addMediaItem(song.toMediaItem())
     }
 
-    fun removeFromQueue(index: Int) = withPlayer { it.removeMediaItem(index) }
+    fun removeFromQueue(item: QueueItem) = withPlayer { it.removeMediaItem(item.playerIndex) }
 
-    fun jumpTo(index: Int) = withPlayer {
-        it.seekToDefaultPosition(index)
+    /** Removes every copy, for example after the file was deleted. */
+    fun removeFromQueue(songId: Long) = withPlayer {
+        for (index in it.mediaItemCount - 1 downTo 0) {
+            if (it.getMediaItemAt(index).mediaId == songId.toString()) it.removeMediaItem(index)
+        }
+    }
+
+    /** Moves a song between places in [PlayerState.queue]. */
+    fun move(from: Int, to: Int) = withPlayer {
+        it.send(QueueCommands.MOVE) {
+            putInt(QueueCommands.FROM, from)
+            putInt(QueueCommands.TO, to)
+        }
+    }
+
+    fun clearQueue() = withPlayer { it.clearMediaItems() }
+
+    fun jumpTo(item: QueueItem) = withPlayer {
+        it.seekToDefaultPosition(item.playerIndex)
         resume(it)
     }
 
@@ -128,12 +164,16 @@ class PlayerConnection(context: Context) {
 
     private fun publish(player: Player, queueChanged: Boolean) {
         val queue = if (queueChanged) {
-            List(player.mediaItemCount) { index ->
+            val copies = mutableMapOf<String, Int>()
+            player.currentTimeline.playOrder(player.shuffleModeEnabled).map { index ->
                 val item = player.getMediaItemAt(index)
+                val copy = copies.merge(item.mediaId, 1, Int::plus)
                 QueueItem(
-                    item.mediaId.toLongOrNull() ?: -1,
-                    item.mediaMetadata.title?.toString().orEmpty(),
-                    item.mediaMetadata.artist?.toString().orEmpty(),
+                    key = "${item.mediaId}-$copy",
+                    songId = item.mediaId.toLongOrNull() ?: -1,
+                    title = item.mediaMetadata.title?.toString().orEmpty(),
+                    artist = item.mediaMetadata.artist?.toString().orEmpty(),
+                    playerIndex = index,
                 )
             }
         } else {
@@ -141,7 +181,7 @@ class PlayerConnection(context: Context) {
         }
         mutableState.value = PlayerState(
             queue = queue,
-            index = player.currentMediaItemIndex,
+            index = queue.indexOfFirst { it.playerIndex == player.currentMediaItemIndex }.coerceAtLeast(0),
             playing = player.isPlaying,
             durationMs = player.duration.coerceAtLeast(0),
             shuffle = player.shuffleModeEnabled,
@@ -153,6 +193,10 @@ class PlayerConnection(context: Context) {
             failed = player.playerError != null,
         )
     }
+}
+
+private fun MediaController.send(command: SessionCommand, args: Bundle.() -> Unit) {
+    sendCustomCommand(command, Bundle().apply(args))
 }
 
 private fun Song.toMediaItem() = MediaItem.Builder()
