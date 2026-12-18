@@ -1,9 +1,9 @@
-# Test report: 0.3.1-m3
+# Test report: 0.4.0
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
-## Automated unit tests: 48 of 48 pass
-Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4), queue order (3). Android lint: 0 errors.
+## Automated unit tests: 58 of 58 pass
+Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (7), light-sensor covers including a recording from a Redmi Note 10 (7), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4), queue order (3). Android lint: 0 errors.
 
 ## Emulator, Android 17 (API 37)
 The sensors were simulated. All passed.
@@ -68,6 +68,21 @@ Five generated songs with tags and artwork were copied to the emulator's Music f
 Not tested: Bluetooth buttons, pausing for phone calls, unplugging headphones, very large libraries.
 The playback tests in `music-engine` need at least three songs of ten seconds or more on the device, and are skipped otherwise.
 
+### Light-sensor mode (0.4.0), same emulator
+The proximity sensor was held still, as on the Redmi Note 10.
+
+| Test | Result |
+|---|---|
+| Calibration when only the light changes | Switches to the light sensor |
+| One, two and three covers | Recognised |
+| Screen off | Recognised |
+| Lamp switched off, then darkness | No gesture, shows "Too dark" |
+
+## Redmi Note 10, Android 12, MIUI 14
+- 0.3.1 installs and runs without crashes.
+- Its proximity sensor is virtual (Elliptic Labs, ultrasound). It reported "far" once and never noticed a hand, including during three calibrations.
+- Its light sensor fell from about 230 to 0 lux under a hand. Light-sensor mode was built from that recording.
+
 ## OnePlus Nord 5, Android 16: real hand covers, 2026-12-19
 Sensor: tcs3720, reports only 0 or 5 cm, can wake the phone.
 
@@ -95,7 +110,8 @@ Second round by hand, with the 0.8 s window:
 
 ## Needs the Poco M4 Pro
 - [ ] Installs and opens on Android 13
-- [ ] Settings shows the proximity sensor and whether it can wake the phone
+- [ ] Settings shows the proximity sensor. If its name contains Elliptic, use the light sensor
+- [ ] Calibrate picks a sensor that works
 - [ ] 20 single, 20 double and 20 triple covers: note how many are recognised
 - [ ] Notification access can be granted, including the Restricted setting steps
 - [ ] Spotify: play/pause, next, previous

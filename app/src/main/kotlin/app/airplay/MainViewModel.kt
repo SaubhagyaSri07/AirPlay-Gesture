@@ -5,9 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.airplay.data.GestureSettings
 import app.airplay.gesture.CalibrationResult
+import app.airplay.gesture.CalibrationSamples
 import app.airplay.gesture.Calibrator
+import app.airplay.gesture.CoverSensor
+import app.airplay.gesture.CoverSensorSource
 import app.airplay.gesture.HardwareInspector
-import app.airplay.gesture.ProximitySource
 import app.airplay.media.MediaCommand
 import app.airplay.media.CommandResult
 import app.airplay.media.chooseSession
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,7 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val hardware = HardwareInspector(app).inspect()
     val status = GestureStatusHolder.status
-    val settings = app.settings.settings
+    val settings = app.settings.settings.map { it.usableOn(hardware) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GestureSettings())
 
     /** Android offers no callback for this, so it is checked while a screen shows it. */
@@ -104,20 +107,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun calibrate() {
         calibrating?.cancel()
         calibrating = viewModelScope.launch {
-            var latest: Float? = null
-            val reader = launch { ProximitySource(app).distances().catch { }.collect { latest = it } }
-            suspend fun sample(): List<Float> {
+            // Both sensors are watched at once, so a phone needs only one calibration.
+            val latest = mutableMapOf<CoverSensor, Float>()
+            val readers = CoverSensor.entries.map { sensor ->
+                launch { CoverSensorSource(app, sensor).readings().catch { }.collect { latest[sensor] = it } }
+            }
+            suspend fun sample(): Map<CoverSensor, List<Float>> {
                 delay(1_500) // Time to read the instruction and move.
-                return buildList { repeat(20) { latest?.let(::add); delay(100) } }
+                val samples = CoverSensor.entries.associateWith { mutableListOf<Float>() }
+                repeat(20) {
+                    latest.forEach { (sensor, value) -> samples.getValue(sensor) += value }
+                    delay(100)
+                }
+                return samples
             }
             calibrationState.value = CalibrationState.KeepClear
-            val far = sample()
+            val clear = sample()
             calibrationState.value = CalibrationState.Cover
-            val near = sample()
-            reader.cancel()
-            val result = Calibrator.calibrate(far, near)
-            if (result is CalibrationResult.Success) {
-                app.settings.update { it.copy(thresholdCm = result.threshold.thresholdCm) }
+            val covered = sample()
+            readers.forEach { it.cancel() }
+            fun of(sensor: CoverSensor) = CalibrationSamples(clear.getValue(sensor), covered.getValue(sensor))
+            val result = Calibrator.calibrate(of(CoverSensor.PROXIMITY), of(CoverSensor.LIGHT))
+            when (result) {
+                is CalibrationResult.Proximity -> app.settings.update {
+                    it.copy(sensor = CoverSensor.PROXIMITY, thresholdCm = result.threshold.thresholdCm)
+                }
+                is CalibrationResult.Light -> app.settings.update { it.copy(sensor = CoverSensor.LIGHT) }
+                CalibrationResult.TooDark, CalibrationResult.NotNoticed -> Unit
             }
             calibrationState.value = CalibrationState.Finished(result)
         }

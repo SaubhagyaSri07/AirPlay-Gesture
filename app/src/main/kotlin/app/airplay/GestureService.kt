@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import app.airplay.data.GestureSettings
 import app.airplay.gesture.DetectorEvent
+import app.airplay.gesture.HardwareInspector
 import app.airplay.gesture.ProximityGesture
 import app.airplay.gesture.ProximityGestureDetector
 import app.airplay.media.CommandOutcome
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class GestureService : LifecycleService() {
     private val app get() = application as AirplayApp
     private lateinit var detector: ProximityGestureDetector
+    private val hardware by lazy { HardwareInspector(this).inspect() }
     private var settings = GestureSettings()
 
     override fun onCreate() {
@@ -51,7 +53,7 @@ class GestureService : LifecycleService() {
             lifecycleScope.launch {
                 app.settings.settings.collect {
                     settings = it
-                    if (it.enabled) detector.start(it.detectorConfig()) else stopSelf()
+                    if (it.enabled) detector.start(it.usableOn(hardware).detectorConfig()) else stopSelf()
                 }
             }
         }
@@ -60,15 +62,15 @@ class GestureService : LifecycleService() {
 
     override fun onDestroy() {
         detector.stop()
-        GestureStatusHolder.update { it.copy(running = false, near = false, distanceCm = null) }
+        GestureStatusHolder.update { it.copy(running = false, near = false, reading = null, tooDark = false) }
         super.onDestroy()
     }
 
     private fun onDetectorEvent(event: DetectorEvent) {
         when (event) {
-            is DetectorEvent.Distance -> {
-                if (BuildConfig.DEBUG) Log.d(TAG, "${if (event.near) "near" else "far"} ${event.cm} cm")
-                GestureStatusHolder.update { it.copy(near = event.near, distanceCm = event.cm) }
+            is DetectorEvent.Reading -> {
+                if (BuildConfig.DEBUG) Log.d(TAG, "${if (event.near) "near" else "far"} ${event.value}")
+                GestureStatusHolder.update { it.copy(near = event.near, reading = event.value, tooDark = event.tooDark) }
             }
             is DetectorEvent.Detected -> onGesture(event.gesture)
             is DetectorEvent.Rejected -> {
@@ -76,7 +78,7 @@ class GestureService : LifecycleService() {
                 GestureStatusHolder.log(event.gesture, settings.commandFor(event.gesture), null, event.posture)
             }
             DetectorEvent.SensorFailed -> {
-                GestureStatusHolder.update { it.copy(error = "The proximity sensor is not available.") }
+                GestureStatusHolder.update { it.copy(error = "The sensor is not available. Choose the other one in Gestures.") }
                 lifecycleScope.launch { app.settings.update { it.copy(enabled = false) } }
             }
         }

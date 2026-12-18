@@ -34,7 +34,7 @@ fun ColumnScope.HomeScreen(
 ) {
     val status by model.status.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
-    val available = model.hardware.proximity.present
+    val available = model.hardware.canDetectCovers
 
     Column {
         Text("AIRPLAY", style = MaterialTheme.typography.headlineMedium)
@@ -54,6 +54,7 @@ fun ColumnScope.HomeScreen(
             when {
                 !available -> "No sensor"
                 !status.running -> "Off"
+                status.tooDark -> "Too dark"
                 status.near -> "Covered"
                 else -> "Ready"
             },
@@ -68,7 +69,8 @@ fun ColumnScope.HomeScreen(
     ) {
         Text(
             status.error ?: when {
-                !available -> "This phone has no proximity sensor, so cover gestures cannot work."
+                !available -> "This phone has no sensor that can notice your hand."
+                status.tooDark -> "The light sensor needs some light to notice your hand."
                 status.running -> status.log.firstOrNull()?.description
                     ?: "Lay the phone face up and pass your hand over the top edge."
                 else -> "Turn on detection, then control any music app with your hand."

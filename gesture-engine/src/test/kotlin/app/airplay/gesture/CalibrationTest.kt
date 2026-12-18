@@ -6,20 +6,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CalibrationTest {
-    @Test fun `binary sensor gets the midpoint`() {
-        val result = Calibrator.calibrate(listOf(5f, 5f), listOf(0f)) as CalibrationResult.Success
-        assertEquals(2.5f, result.threshold.thresholdCm)
-    }
+    private val none = CalibrationSamples(emptyList(), emptyList())
+    private fun samples(clear: Float, covered: Float) = CalibrationSamples(listOf(clear), listOf(covered))
+    private fun threshold(result: CalibrationResult) = (result as CalibrationResult.Proximity).threshold.thresholdCm
 
-    @Test fun `one stray reading does not move the threshold`() {
-        val result = Calibrator.calibrate(listOf(8f, 8f, 0f), listOf(2f, 2f, 8f)) as CalibrationResult.Success
-        assertEquals(5f, result.threshold.thresholdCm)
-    }
+    @Test fun `binary proximity sensor gets the midpoint`() =
+        assertEquals(2.5f, threshold(Calibrator.calibrate(samples(5f, 0f), none)))
 
-    @Test fun `failed calibrations are reported`() {
-        assertEquals(CalibrationResult.NoDifference, Calibrator.calibrate(listOf(5f), listOf(5f)))
-        assertEquals(CalibrationResult.NoDifference, Calibrator.calibrate(listOf(0f), listOf(5f)))
-        assertEquals(CalibrationResult.NoReadings, Calibrator.calibrate(emptyList(), listOf(0f)))
+    @Test fun `one stray reading does not move the threshold`() = assertEquals(
+        5f,
+        threshold(Calibrator.calibrate(CalibrationSamples(listOf(8f, 8f, 0f), listOf(2f, 2f, 8f)), none)),
+    )
+
+    @Test fun `proximity wins when both sensors see the hand`() =
+        assertTrue(Calibrator.calibrate(samples(5f, 0f), samples(200f, 0f)) is CalibrationResult.Proximity)
+
+    @Test fun `light takes over when proximity never changes, as on a Redmi Note 10`() =
+        assertEquals(CalibrationResult.Light(230f, 6f), Calibrator.calibrate(samples(5f, 5f), samples(230f, 6f)))
+
+    @Test fun `light takes over when there is no proximity sensor`() =
+        assertEquals(CalibrationResult.Light(230f, 6f), Calibrator.calibrate(none, samples(230f, 6f)))
+
+    @Test fun `failures are told apart`() {
+        assertEquals(CalibrationResult.TooDark, Calibrator.calibrate(samples(5f, 5f), samples(8f, 0f)))
+        assertEquals(CalibrationResult.NotNoticed, Calibrator.calibrate(samples(5f, 5f), samples(230f, 180f)))
+        assertEquals(CalibrationResult.NotNoticed, Calibrator.calibrate(none, none))
     }
 
     @Test fun `default threshold fits short and long range sensors`() {

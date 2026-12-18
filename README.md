@@ -9,7 +9,10 @@ It controls any app that has an Android media session, such as Spotify or Apple 
 | Two quick covers | Next track |
 | Three quick covers | Previous track |
 
-Each gesture can be changed to volume, mute or nothing. A proximity sensor cannot tell which way a hand moved.
+Each gesture can be changed to volume, mute or nothing. The sensors used cannot tell which way a hand moved.
+
+Covers are noticed by the proximity sensor or, on phones where that only reacts to a head during a call, by the light
+sensor. **Gestures > Calibrate** tests both with your hand and picks the one that works. The light sensor needs a lit room.
 
 ## Install on the Poco M4 Pro
 
@@ -20,7 +23,7 @@ Each gesture can be changed to volume, mute or nothing. A proximity sensor canno
 3. In AIRPLAY's Settings tab, turn **Autostart** on and set **Battery saver** to **No restrictions**.
    Without these, MIUI is likely to stop detection in the background.
 4. Start a song in Spotify or YouTube Music, lay the phone face up and cover the area next to the earpiece.
-5. If covers are missed, run **Gestures > Calibrate**, then try the **Relaxed** pace.
+5. If the circle never says **Covered**, run **Gestures > Calibrate** in a lit room. If some covers are missed, try the **Relaxed** pace.
 
 ## Choose the app to control
 
@@ -74,7 +77,7 @@ Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 
 ## Modules
 
-- `gesture-engine`: cover counting, calibration, posture guard, sensors. No UI.
+- `gesture-engine`: cover counting, light-sensor covers, calibration, posture guard, sensors. No UI.
 - `media-controller`: finds media sessions, chooses the app, sends commands and volume changes.
 - `data`: saved settings, playlists and favourites (Room).
 - `core-ui`: theme and shared components.
@@ -92,4 +95,5 @@ Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 - The queue is not kept when Android stops the player. Playlists and favourites are.
 - Deleting songs needs Android 11 or later.
 - If a music file is moved or renamed, Android may treat it as a new song, and it drops out of playlists.
+- With the light sensor, gestures do not work in the dark, and someone's shadow can trigger them.
 - The release APK needs a signing key, which has not been created.

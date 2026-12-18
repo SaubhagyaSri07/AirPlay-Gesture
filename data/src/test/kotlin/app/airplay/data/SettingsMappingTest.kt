@@ -3,6 +3,7 @@ package app.airplay.data
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.airplay.gesture.CoverSensor
 import app.airplay.gesture.ProximityGesture
 import app.airplay.media.MediaCommand
 import org.junit.Assert.assertEquals
@@ -15,6 +16,7 @@ class SettingsMappingTest {
     @Test fun `every field survives a round trip`() {
         val changed = GestureSettings(
             enabled = true,
+            sensor = CoverSensor.LIGHT,
             pace = GesturePace.QUICK,
             cooldownMs = 1_500,
             requireFaceUp = false,

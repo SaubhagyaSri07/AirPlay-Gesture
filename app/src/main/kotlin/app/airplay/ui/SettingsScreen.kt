@@ -101,14 +101,15 @@ fun ColumnScope.SettingsScreen(model: MainViewModel, hasAudio: Boolean) {
     Section("Privacy") {
         SettingRow(
             "Nothing leaves your phone",
-            "AIRPLAY has no internet permission. It reads the proximity sensor, and the accelerometer for a moment during a gesture. With notification access it also reads the song and app that are playing, and stores neither.",
+            "AIRPLAY has no internet permission. It reads the proximity or light sensor, and the accelerometer for a moment during a gesture. With notification access it also reads the song and app that are playing, and stores neither.",
         )
     }
 
     Section("If gestures do not work") {
         SettingRow("Find the sensor", "It sits next to the earpiece, at the top of the screen. Cases and screen protectors can block it.")
         SettingRow("Nothing happens", "Start a song in your music app once, so Android knows where to send commands.")
-        SettingRow("Covers are missed", "Run calibration, then try the Relaxed pace.")
+        SettingRow("The circle never says Covered", "Open Gestures and run Calibrate in a lit room. It picks the sensor that works on this phone.")
+        SettingRow("Covers are missed", "Try the Relaxed pace.")
     }
 
     Text(

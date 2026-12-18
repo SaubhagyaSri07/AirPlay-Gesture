@@ -14,15 +14,17 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 data class DetectorConfig(
+    val sensor: CoverSensor,
     val timing: CoverTiming,
-    /** Null uses the sensor's default threshold. */
+    /** For the proximity sensor. Null uses its default. */
     val threshold: NearThreshold?,
     /** Reject gestures unless the phone lies still and face up. */
     val requireFaceUp: Boolean,
 )
 
 sealed interface DetectorEvent {
-    data class Distance(val cm: Float, val near: Boolean) : DetectorEvent
+    /** [value] is in cm or lux. [tooDark] means the light sensor cannot see a hand. */
+    data class Reading(val value: Float, val near: Boolean, val tooDark: Boolean = false) : DetectorEvent
     data class Detected(val gesture: ProximityGesture) : DetectorEvent
     data class Rejected(val gesture: ProximityGesture, val posture: Posture) : DetectorEvent
     data object SensorFailed : DetectorEvent
@@ -33,11 +35,10 @@ sealed interface DetectorEvent {
  * [scope] must use a single-threaded dispatcher such as Main, and so must every call.
  */
 class ProximityGestureDetector(
-    context: Context,
+    private val context: Context,
     private val scope: CoroutineScope,
     private val onEvent: (DetectorEvent) -> Unit,
 ) {
-    private val source = ProximitySource(context)
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private val wakeLock = context.getSystemService(PowerManager::class.java)
@@ -65,11 +66,20 @@ class ProximityGestureDetector(
         stop()
         config = newConfig
         counter.timing = newConfig.timing
-        val threshold = newConfig.threshold ?: NearThreshold.default(source.maxRangeCm)
+        val source = CoverSensorSource(context, newConfig.sensor)
+        val threshold = newConfig.threshold ?: NearThreshold.default(source.maxRange)
+        val light = LightCoverClassifier()
         readings = scope.launch {
-            source.distances()
+            source.readings()
                 .catch { onEvent(DetectorEvent.SensorFailed) }
-                .collect { onDistance(it, threshold.isNear(it)) }
+                .collect { value ->
+                    if (newConfig.sensor == CoverSensor.PROXIMITY) {
+                        onReading(value, threshold.isNear(value))
+                    } else {
+                        light.onReading(value, SystemClock.elapsedRealtime())
+                            .forEach { onReading(value, it, light.tooDark) }
+                    }
+                }
         }
     }
 
@@ -83,8 +93,8 @@ class ProximityGestureDetector(
         if (wakeLock.isHeld) wakeLock.release()
     }
 
-    private fun onDistance(cm: Float, near: Boolean) {
-        onEvent(DetectorEvent.Distance(cm, near))
+    private fun onReading(value: Float, near: Boolean, tooDark: Boolean = false) {
+        onEvent(DetectorEvent.Reading(value, near, tooDark))
         if (near && !wasNear) {
             // With the screen off the CPU could sleep before the counting window closes.
             wakeLock.acquire(WAKE_MS)

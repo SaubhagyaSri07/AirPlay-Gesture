@@ -35,6 +35,7 @@ class SettingsRepository(private val context: Context) {
 
 private val ENABLED = booleanPreferencesKey("enabled")
 private val PACE = stringPreferencesKey("pace")
+private val SENSOR = stringPreferencesKey("sensor")
 private val COOLDOWN = longPreferencesKey("cooldown_ms")
 private val FACE_UP = booleanPreferencesKey("require_face_up")
 private val VIBRATE = booleanPreferencesKey("vibrate")
@@ -46,6 +47,7 @@ internal fun Preferences.toSettings(): GestureSettings {
     val default = GestureSettings()
     return GestureSettings(
         enabled = this[ENABLED] ?: default.enabled,
+        sensor = enumOr(this[SENSOR], default.sensor),
         pace = enumOr(this[PACE], default.pace),
         cooldownMs = this[COOLDOWN] ?: default.cooldownMs,
         requireFaceUp = this[FACE_UP] ?: default.requireFaceUp,
@@ -60,6 +62,7 @@ internal fun Preferences.toSettings(): GestureSettings {
 
 internal fun GestureSettings.toPreferences(): Preferences = mutablePreferencesOf().also { prefs ->
     prefs[ENABLED] = enabled
+    prefs[SENSOR] = sensor.name
     prefs[PACE] = pace.name
     prefs[COOLDOWN] = cooldownMs
     prefs[FACE_UP] = requireFaceUp

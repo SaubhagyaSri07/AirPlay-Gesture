@@ -22,7 +22,9 @@ data class GestureLogEntry(
 data class GestureStatus(
     val running: Boolean = false,
     val near: Boolean = false,
-    val distanceCm: Float? = null,
+    /** In cm or lux, depending on the sensor in use. */
+    val reading: Float? = null,
+    val tooDark: Boolean = false,
     val error: String? = null,
     val log: List<GestureLogEntry> = emptyList(),
 )
