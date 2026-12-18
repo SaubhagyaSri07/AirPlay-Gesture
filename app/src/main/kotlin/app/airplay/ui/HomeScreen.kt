@@ -23,6 +23,7 @@ import app.airplay.MainViewModel
 import app.airplay.coreui.Section
 import app.airplay.coreui.SensorRings
 import app.airplay.coreui.SettingRow
+import app.airplay.camera.HandGesture
 import app.airplay.gesture.ProximityGesture
 
 @Composable
@@ -34,7 +35,7 @@ fun ColumnScope.HomeScreen(
 ) {
     val status by model.status.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
-    val available = model.hardware.canDetectCovers
+    val available = model.hardware.canDetectCovers || model.hardware.frontCamera.present
 
     Column {
         Text("AIRPLAY", style = MaterialTheme.typography.headlineMedium)
@@ -47,7 +48,7 @@ fun ColumnScope.HomeScreen(
 
     SensorRings(
         active = status.running,
-        near = status.near,
+        near = status.near || status.hand != null,
         modifier = Modifier.size(208.dp).align(Alignment.CenterHorizontally),
     ) {
         Text(
@@ -56,6 +57,7 @@ fun ColumnScope.HomeScreen(
                 !status.running -> "Off"
                 status.tooDark -> "Too dark"
                 status.near -> "Covered"
+                status.hand != null -> "Hand seen"
                 else -> "Ready"
             },
             style = MaterialTheme.typography.headlineMedium,
@@ -68,7 +70,7 @@ fun ColumnScope.HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(
-            status.error ?: when {
+            status.error ?: status.cameraProblem ?: when {
                 !available -> "This phone has no sensor that can notice your hand."
                 status.tooDark -> "The light sensor needs some light to notice your hand."
                 status.running -> status.log.firstOrNull()?.description
@@ -89,6 +91,7 @@ fun ColumnScope.HomeScreen(
     NowPlaying(model, openApps, openPlayer)
 
     Section("Your gestures") {
-        ProximityGesture.entries.forEach { SettingRow(it.label, settings.commandFor(it).label) }
+        if (settings.coverEnabled) ProximityGesture.entries.forEach { SettingRow(it.label, settings.commandFor(it).label) }
+        if (settings.cameraEnabled) HandGesture.entries.forEach { SettingRow(it.label, settings.commandFor(it).label) }
     }
 }

@@ -50,7 +50,15 @@ fun ColumnScope.GesturesScreen(model: MainViewModel) {
 
     Text("Gestures", style = MaterialTheme.typography.headlineMedium)
 
-    Section("What each gesture does") {
+    CameraSection(model, settings, status)
+
+    Section("Cover gestures") {
+        SwitchRow(
+            "Cover the top of the phone",
+            "Uses little battery and also works with the screen off.",
+            settings.coverEnabled,
+            enabled = model.hardware.canDetectCovers,
+        ) { on -> model.change { it.copy(coverEnabled = on) } }
         ProximityGesture.entries.forEach { gesture ->
             ActionRow(gesture.label, settings.commandFor(gesture)) { command ->
                 model.change { it.copy(actions = it.actions + (gesture to command)) }
@@ -58,7 +66,7 @@ fun ColumnScope.GesturesScreen(model: MainViewModel) {
         }
     }
 
-    Section("Timing") {
+    Section("Cover timing") {
         SettingRow(
             "Pace",
             "How long to wait for another cover. One cover acts after ${seconds(settings.pace.windowMs)}.",
@@ -139,7 +147,7 @@ fun ColumnScope.GesturesScreen(model: MainViewModel) {
 }
 
 @Composable
-private fun ActionRow(title: String, selected: MediaCommand, onSelect: (MediaCommand) -> Unit) {
+internal fun ActionRow(title: String, selected: MediaCommand, onSelect: (MediaCommand) -> Unit) {
     var open by remember { mutableStateOf(false) }
     SettingRow(title) {
         Box {

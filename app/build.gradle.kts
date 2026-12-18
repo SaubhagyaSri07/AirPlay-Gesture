@@ -8,11 +8,17 @@ android {
     compileSdk = 37
     defaultConfig {
         applicationId = "app.airplay.gesture"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.4.1"
+        versionCode = 8
+        versionName = "0.5.0"
+        // MediaPipe is large. Phones this app is meant for are arm64.
+        ndk { abiFilters += "arm64-v8a" }
     }
+    // MediaPipe opens the hand model directly from the APK.
+    androidResources { noCompress += "task" }
+    // Compress code in the APK. Smaller to copy to a phone by hand.
+    packaging { dex { useLegacyPackaging = true } }
     buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -26,6 +32,7 @@ dependencies {
     implementation(project(":media-controller"))
     implementation(project(":music-engine"))
     implementation(project(":gesture-engine"))
+    implementation(project(":camera-engine"))
     implementation(libs.core.ktx)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.service)

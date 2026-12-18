@@ -8,3 +8,4 @@ local.properties
 *.keystore
 .kotlin/
 .github/modernize/
+camera-engine/src/androidTest/assets/

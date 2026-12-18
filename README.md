@@ -1,7 +1,7 @@
 # AIRPLAY: gesture music controller
 
 Control music by passing a hand over the top of an Android phone.
-It controls any app that has an Android media session, such as Spotify or Apple Music, and has its own player for music stored on the phone. Camera gestures are the next milestone.
+It controls any app that has an Android media session, such as Spotify or Apple Music, and has its own player for music stored on the phone.
 
 | Gesture | Default action |
 |---|---|
@@ -13,6 +13,23 @@ Each gesture can be changed to volume, mute or nothing. The sensors used cannot 
 
 Covers are noticed by the proximity sensor or, on phones where that only reacts to a head during a call, by the light
 sensor. **Gestures > Calibrate** tests both with your hand and picks the one that works. The light sensor needs a lit room.
+
+## Hand gestures with the camera
+
+Turn on **Gestures > Use the front camera**, then hold your hand 20 to 40 cm above the phone in a lit room.
+
+| Gesture | Default action |
+|---|---|
+| Open palm, held still | Play or pause |
+| Closed fist, held still | Mute or unmute |
+| Swipe right / left | Next / previous track |
+| Move hand up / down | Volume up / down, and further while you keep moving |
+
+- Pause briefly above the phone before you swipe or change the volume, and take your hand away between gestures.
+- "Up" is towards the top of the phone.
+- Works in any app while the screen is on. The camera stops when the screen goes off.
+- Pictures are checked on the phone with Google's MediaPipe, one at a time, and dropped. They are never saved or sent.
+- The camera uses much more battery than the cover gestures, so it is off until you turn it on.
 
 ## Install on the Poco M4 Pro
 
@@ -59,13 +76,15 @@ artwork inside the files. Copy music to the phone's `Music` folder to add it.
 |---|---|
 | Notifications | Shows that detection is on, with an off button. Optional. |
 | Music and audio | Plays the music on the phone. Only the Library tab needs it. |
+| Camera | Sees hand gestures. Asked for only when you turn them on. |
+| Foreground service (camera) | Keeps hand gestures working while other apps are open |
 | Foreground service (media playback) | Keeps music playing in the background |
 | Foreground service (special use) | Keeps detection running while other apps are open |
 | Wake lock | Keeps the processor awake for at most 3 s after a cover, so gestures finish with the screen off |
 | Notification access | Shows the current song and lets you choose the app. Optional. On Android 12 and later, AIRPLAY asks Android to send it no notifications; on older versions it ignores them. |
 | Vibrate | Confirms a gesture |
 
-There is no internet or camera permission in this version.
+There is no internet permission.
 
 ## Build
 
@@ -74,11 +93,14 @@ Needs Android Studio and SDK platform 37.0.
     export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
     ./gradlew testDebugUnitTest :app:assembleDebug
 
+The hand model in `camera-engine/src/main/assets` is Google's MediaPipe gesture recognizer (Apache 2.0).
+
 Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 
 ## Modules
 
 - `gesture-engine`: cover counting, light-sensor covers, calibration, posture guard, sensors. No UI.
+- `camera-engine`: hand tracking with CameraX and MediaPipe, and the rules that turn movement into gestures.
 - `media-controller`: finds media sessions, chooses the app, sends commands and volume changes.
 - `data`: saved settings, playlists and favourites (Room).
 - `core-ui`: theme and shared components.
@@ -97,4 +119,6 @@ Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 - Deleting songs needs Android 11 or later.
 - If a music file is moved or renamed, Android may treat it as a new song, and it drops out of playlists.
 - With the light sensor, gestures do not work in the dark, and someone's shadow can trigger them.
+- If Android stops AIRPLAY in the background, hand gestures may pause until you open the app again. Cover gestures resume by themselves.
+- AIRPLAY needs Android 9 or later and a 64-bit ARM phone.
 - The release APK needs a signing key, which has not been created.

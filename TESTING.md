@@ -1,9 +1,9 @@
-# Test report: 0.4.0
+# Test report: 0.5.0
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
-## Automated unit tests: 58 of 58 pass
-Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (7), light-sensor covers including a recording from a Redmi Note 10 (7), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4), queue order (3). Android lint: 0 errors.
+## Automated unit tests: 75 of 75 pass
+Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (7), light-sensor covers including a recording from a Redmi Note 10 (7), hand movements (17), posture guard (5), media key mapping (1), app choice and supported commands (10), noticing whether an app reacted (5), album and artist grouping (4), queue order (3). Android lint: 0 errors.
 
 ## Emulator, Android 17 (API 37)
 The sensors were simulated. All passed.
@@ -79,6 +79,23 @@ The proximity sensor was held still, as on the Redmi Note 10.
 | Screen off | Recognised |
 | Lamp switched off, then darkness | No gesture, shows "Too dark" |
 
+### Camera gestures (0.5.0), same emulator
+**No real hand has been in front of a camera yet.** The recogniser was tested with photos of hands moved across camera-sized pictures.
+
+| Test | Result |
+|---|---|
+| Open hand and fist in a photo, recognised by the real model | Correct |
+| Photo held still, moved right, left and up | Right gesture each time |
+| Empty picture | No hand |
+| Camera permission asked for only when switched on | Yes |
+| Camera works while another app is open | Stays on |
+| Screen off | Stops within 0.2 s, fully closed within 3 s, and starts again with the screen |
+| App killed shortly after leaving it | Cover gestures and camera resume, no crash |
+
+The photo tests need `open_hand.jpg` and `fist.jpg` in `camera-engine/src/androidTest/assets`, which are not in the repository. Without them they are skipped.
+
+Not tested: the case where Android refuses to restart the camera in the background. AIRPLAY should then ask to be opened.
+
 ## Redmi Note 10, Android 12, MIUI 14
 - 0.3.1 installs and runs without crashes.
 - Its proximity sensor is virtual (Elliptic Labs, ultrasound). It reported "far" once and never noticed a hand, including during three calibrations.
@@ -115,6 +132,8 @@ Second round by hand, with the 0.8 s window:
 - [ ] Installs and opens on Android 13
 - [ ] Settings shows the proximity sensor. If its name contains Elliptic, use the light sensor
 - [ ] Calibrate picks a sensor that works
+- [ ] Hand gestures: each of the six, 10 times, in good light and in a dim room
+- [ ] No hand gestures by accident during 10 minutes of normal use
 - [ ] 20 single, 20 double and 20 triple covers: note how many are recognised
 - [ ] Notification access can be granted, including the Restricted setting steps
 - [ ] Spotify: play/pause, next, previous

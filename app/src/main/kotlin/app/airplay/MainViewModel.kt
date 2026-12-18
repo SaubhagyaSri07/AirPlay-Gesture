@@ -84,7 +84,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun restoreService() {
         viewModelScope.launch {
-            if (app.settings.settings.first().enabled && !status.value.running) GestureService.start(app)
+            // Also while it runs: the camera may have been waiting for the app to be on screen.
+            if (app.settings.settings.first().enabled) GestureService.start(app)
         }
     }
 

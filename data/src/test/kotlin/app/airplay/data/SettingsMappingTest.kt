@@ -3,6 +3,7 @@ package app.airplay.data
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.airplay.camera.HandGesture
 import app.airplay.gesture.CoverSensor
 import app.airplay.gesture.ProximityGesture
 import app.airplay.media.MediaCommand
@@ -16,7 +17,11 @@ class SettingsMappingTest {
     @Test fun `every field survives a round trip`() {
         val changed = GestureSettings(
             enabled = true,
+            coverEnabled = false,
+            cameraEnabled = true,
+            cameraCare = CameraCare.CAREFUL,
             sensor = CoverSensor.LIGHT,
+            handActions = GestureSettings.DEFAULT_HAND_ACTIONS + (HandGesture.FIST to MediaCommand.NONE),
             pace = GesturePace.QUICK,
             cooldownMs = 1_500,
             requireFaceUp = false,

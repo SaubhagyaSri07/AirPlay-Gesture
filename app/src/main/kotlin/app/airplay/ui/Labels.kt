@@ -1,12 +1,35 @@
 package app.airplay.ui
 
 import app.airplay.GestureLogEntry
+import app.airplay.MusicGesture
+import app.airplay.camera.HandGesture
+import app.airplay.data.CameraCare
 import app.airplay.data.GesturePace
 import app.airplay.gesture.Posture
 import app.airplay.gesture.ProximityGesture
 import app.airplay.media.CommandOutcome
 import app.airplay.media.CommandResult
 import app.airplay.media.MediaCommand
+
+val MusicGesture.label get() = when (this) {
+    is MusicGesture.Cover -> gesture.label
+    is MusicGesture.Hand -> gesture.label
+}
+
+val HandGesture.label get() = when (this) {
+    HandGesture.OPEN_PALM -> "Open palm, held still"
+    HandGesture.FIST -> "Closed fist, held still"
+    HandGesture.SWIPE_RIGHT -> "Swipe right"
+    HandGesture.SWIPE_LEFT -> "Swipe left"
+    HandGesture.MOVE_UP -> "Move hand up"
+    HandGesture.MOVE_DOWN -> "Move hand down"
+}
+
+val CameraCare.label get() = when (this) {
+    CameraCare.EASY -> "Easy"
+    CameraCare.BALANCED -> "Balanced"
+    CameraCare.CAREFUL -> "Careful"
+}
 
 val ProximityGesture.label get() = when (this) {
     ProximityGesture.SINGLE -> "One cover"

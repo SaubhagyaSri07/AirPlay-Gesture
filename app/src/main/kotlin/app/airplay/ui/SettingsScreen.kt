@@ -31,10 +31,12 @@ import app.airplay.coreui.SettingRow
 fun ColumnScope.SettingsScreen(model: MainViewModel, hasAudio: Boolean) {
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(context.canNotify()) }
+    var camera by remember { mutableStateOf(context.canUseCamera()) }
     var unrestricted by remember { mutableStateOf(context.ignoresBatteryLimits()) }
     // The user changes these in system settings and comes back.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         notifications = context.canNotify()
+        camera = context.canUseCamera()
         unrestricted = context.ignoresBatteryLimits()
     }
 
@@ -75,6 +77,14 @@ fun ColumnScope.SettingsScreen(model: MainViewModel, hasAudio: Boolean) {
         }
     }
 
+    Section("Camera") {
+        SettingRow(
+            "Camera for hand gestures",
+            if (camera) "Allowed. Used only while hand gestures are on and the screen is on."
+            else "Not allowed. Only hand gestures need it.",
+        ) { TextButton(onClick = { context.openAppInfo() }) { Text("Open") } }
+    }
+
     Section("Music files") {
         SettingRow(
             "Read audio files",
@@ -101,7 +111,7 @@ fun ColumnScope.SettingsScreen(model: MainViewModel, hasAudio: Boolean) {
     Section("Privacy") {
         SettingRow(
             "Nothing leaves your phone",
-            "AIRPLAY has no internet permission. It reads the proximity or light sensor, and the accelerometer for a moment during a gesture. With notification access it also reads the song and app that are playing, and stores neither.",
+            "AIRPLAY has no internet permission. It reads the proximity or light sensor, and the accelerometer for a moment during a gesture. With notification access it also reads the song and app that are playing, and stores neither. Camera pictures are checked for a hand in memory and dropped at once. They are never saved.",
         )
     }
 
@@ -127,6 +137,9 @@ private val MIUI_AUTOSTART = Intent().setComponent(
 
 private fun Context.canNotify() = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
     ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+internal fun Context.canUseCamera() =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 private fun Context.ignoresBatteryLimits() =
     getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)

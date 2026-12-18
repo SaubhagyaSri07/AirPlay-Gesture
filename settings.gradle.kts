@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AIRPLAY"
-include(":app", ":core-ui", ":data", ":music-engine", ":media-controller", ":gesture-engine")
+include(":app", ":core-ui", ":data", ":music-engine", ":media-controller", ":gesture-engine", ":camera-engine")

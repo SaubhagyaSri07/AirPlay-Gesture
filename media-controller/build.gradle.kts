@@ -6,7 +6,7 @@ android {
     namespace = "app.airplay.media"
     compileSdk = 37
     defaultConfig {
-        minSdk = 26
+        minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

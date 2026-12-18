@@ -1,12 +1,18 @@
 package app.airplay
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -16,23 +22,36 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import app.airplay.data.GestureSettings
+import app.airplay.camera.HandCamera
+import app.airplay.camera.HandEvent
 import app.airplay.gesture.DetectorEvent
 import app.airplay.gesture.HardwareInspector
-import app.airplay.gesture.ProximityGesture
 import app.airplay.gesture.ProximityGestureDetector
 import app.airplay.media.CommandOutcome
+import app.airplay.media.MediaCommand
 import kotlinx.coroutines.launch
 
-/** Keeps listening for gestures while other apps are open or the screen is off. */
+/** Keeps watching for gestures while other apps are open or the screen is off. */
 class GestureService : LifecycleService() {
     private val app get() = application as AirplayApp
-    private lateinit var detector: ProximityGestureDetector
     private val hardware by lazy { HardwareInspector(this).inspect() }
-    private var settings = GestureSettings()
+    private lateinit var covers: ProximityGestureDetector
+    private lateinit var camera: HandCamera
+    private var settings: GestureSettings? = null
+    private var lastCoverMs = 0L
+    private var lastHandMs = 0L
+
+    /** The camera needs a lot of power, so it rests with the screen. */
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = updateCamera()
+    }
 
     override fun onCreate() {
         super.onCreate()
-        detector = ProximityGestureDetector(this, lifecycleScope, ::onDetectorEvent)
+        covers = ProximityGestureDetector(this, lifecycleScope, ::onCoverEvent)
+        camera = HandCamera(this, this, lifecycleScope, ::onHandEvent)
+        val changes = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+        ContextCompat.registerReceiver(this, screen, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -44,61 +63,124 @@ class GestureService : LifecycleService() {
             }
             return START_NOT_STICKY
         }
-        if (!enterForeground()) {
+        if (!enterForeground(withCamera = camera.running)) {
             stopSelf()
             return START_NOT_STICKY
         }
         if (!GestureStatusHolder.status.value.running) {
             GestureStatusHolder.update { it.copy(running = true, error = null) }
-            lifecycleScope.launch {
-                app.settings.settings.collect {
-                    settings = it
-                    if (it.enabled) detector.start(it.usableOn(hardware).detectorConfig()) else stopSelf()
-                }
-            }
+            lifecycleScope.launch { app.settings.settings.collect(::apply) }
+        } else {
+            updateCamera() // The app came to the front, which is when Android lets the camera start.
         }
         return START_STICKY
     }
 
+    private fun apply(latest: GestureSettings) {
+        settings = latest
+        if (!latest.enabled) {
+            stopSelf()
+            return
+        }
+        val usable = latest.usableOn(hardware)
+        if (latest.coverEnabled && hardware.canDetectCovers) {
+            covers.start(usable.detectorConfig())
+        } else {
+            covers.stop()
+            GestureStatusHolder.update { it.copy(near = false, reading = null, tooDark = false) }
+        }
+        updateCamera()
+    }
+
+    private fun updateCamera() {
+        val current = settings ?: return
+        val wanted = current.enabled && current.cameraEnabled && hardware.frontCamera.present
+        val problem = when {
+            !wanted -> null
+            !canUseCamera() -> "Allow the camera in AIRPLAY's app info to use hand gestures."
+            !getSystemService(PowerManager::class.java).isInteractive -> null
+            enterForeground(withCamera = true) -> {
+                camera.start(current.cameraConfig())
+                GestureStatusHolder.update { it.copy(cameraOn = true, cameraProblem = null) }
+                return
+            }
+            else -> OPEN_TO_RESUME
+        }
+        camera.stop()
+        GestureStatusHolder.update { it.copy(cameraOn = false, cameraProblem = problem) }
+    }
+
+    private fun canUseCamera() =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
     override fun onDestroy() {
-        detector.stop()
-        GestureStatusHolder.update { it.copy(running = false, near = false, reading = null, tooDark = false) }
+        unregisterReceiver(screen)
+        covers.stop()
+        camera.stop()
+        GestureStatusHolder.update { GestureStatus(error = it.error, log = it.log) }
         super.onDestroy()
     }
 
-    private fun onDetectorEvent(event: DetectorEvent) {
+    private fun onCoverEvent(event: DetectorEvent) {
         when (event) {
             is DetectorEvent.Reading -> {
                 if (BuildConfig.DEBUG) Log.d(TAG, "${if (event.near) "near" else "far"} ${event.value}")
                 GestureStatusHolder.update { it.copy(near = event.near, reading = event.value, tooDark = event.tooDark) }
             }
-            is DetectorEvent.Detected -> onGesture(event.gesture)
+            is DetectorEvent.Detected -> {
+                val now = SystemClock.elapsedRealtime()
+                // A hand making a camera gesture can also cover the sensor. The first to notice wins.
+                if (now - lastHandMs < SAME_HAND_MS) return
+                lastCoverMs = now
+                perform(MusicGesture.Cover(event.gesture), settings?.commandFor(event.gesture))
+            }
             is DetectorEvent.Rejected -> {
                 Log.i(TAG, "${event.gesture} rejected: ${event.posture}")
-                GestureStatusHolder.log(event.gesture, settings.commandFor(event.gesture), null, event.posture)
+                val command = settings?.commandFor(event.gesture) ?: return
+                GestureStatusHolder.log(MusicGesture.Cover(event.gesture), command, null, event.posture)
             }
             DetectorEvent.SensorFailed -> {
                 GestureStatusHolder.update { it.copy(error = "The sensor is not available. Choose the other one in Gestures.") }
-                lifecycleScope.launch { app.settings.update { it.copy(enabled = false) } }
+                lifecycleScope.launch {
+                    app.settings.update { if (it.cameraEnabled) it.copy(coverEnabled = false) else it.copy(enabled = false) }
+                }
             }
         }
     }
 
-    private fun onGesture(gesture: ProximityGesture) {
-        val command = settings.commandFor(gesture)
+    private fun onHandEvent(event: HandEvent) {
+        when (event) {
+            is HandEvent.Seen -> GestureStatusHolder.update { it.copy(hand = event.hand) }
+            is HandEvent.Detected -> {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastCoverMs < SAME_HAND_MS) return
+                lastHandMs = now
+                perform(MusicGesture.Hand(event.gesture), settings?.commandFor(event.gesture))
+            }
+            is HandEvent.Failed -> {
+                Log.w(TAG, "Camera stopped", event.reason)
+                camera.stop()
+                GestureStatusHolder.update { it.copy(cameraOn = false, cameraProblem = OPEN_TO_RESUME) }
+            }
+        }
+    }
+
+    private fun perform(gesture: MusicGesture, command: MediaCommand?) {
+        val current = settings ?: return
+        if (command == null) return
         lifecycleScope.launch {
-            val result = app.commander.execute(command, settings.targetPackage)
+            val result = app.commander.execute(command, current.targetPackage)
             Log.i(TAG, "$gesture -> $command: ${result.outcome} ${result.appName.orEmpty()}")
             GestureStatusHolder.log(gesture, command, result, null)
             val acted = result.outcome == CommandOutcome.SENT || result.outcome == CommandOutcome.DONE
-            if (settings.vibrate && acted) {
+            if (current.vibrate && acted) {
                 getSystemService(Vibrator::class.java)
                     ?.vibrate(VibrationEffect.createOneShot(25, VibrationEffect.DEFAULT_AMPLITUDE))
             }
         }
     }
 
-    private fun enterForeground(): Boolean {
+    private fun enterForeground(withCamera: Boolean): Boolean {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
         )
@@ -117,10 +199,12 @@ class GestureService : LifecycleService() {
             .setSilent(true)
             .addAction(0, getString(R.string.notification_stop), stop)
             .build()
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        } else {
-            0
+        var type = 0
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        }
+        if (withCamera && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
         }
         return try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
@@ -129,11 +213,17 @@ class GestureService : LifecycleService() {
             // Android 12+ can refuse when it restarts the service in the background.
             Log.w(TAG, "Could not enter the foreground", e)
             false
+        } catch (e: SecurityException) {
+            // Android 14+ lets the camera start only while the app is on screen.
+            Log.w(TAG, "Camera not allowed now", e)
+            false
         }
     }
 
     companion object {
         private const val TAG = "AirplayGesture"
+        private const val OPEN_TO_RESUME = "The camera is not running. Open AIRPLAY to start it again."
+        private const val SAME_HAND_MS = 1_500L
         private const val CHANNEL = "gestures"
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "app.airplay.STOP"

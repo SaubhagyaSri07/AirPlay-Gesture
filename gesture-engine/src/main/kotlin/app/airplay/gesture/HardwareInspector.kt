@@ -33,7 +33,7 @@ class HardwareInspector(private val context: Context) {
         },
         light = sensor("Light sensor", coverSensor(sensors, CoverSensor.LIGHT)) { "${it.name}, ${wake(it)}" },
         frontCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT).let {
-            SensorInfo("Front camera", it, if (it) "Available for camera gestures (coming later)" else "Not found")
+            SensorInfo("Front camera", it, if (it) "Available for hand gestures" else "Not found")
         },
         accelerometer = sensor("Accelerometer", sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)) { it.name },
         gyroscope = sensor("Gyroscope", sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)) { it.name },

@@ -7,7 +7,7 @@ android {
     namespace = "app.airplay.data"
     compileSdk = 37
     defaultConfig {
-        minSdk = 26
+        minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -22,6 +22,7 @@ ksp {
 
 dependencies {
     api(project(":gesture-engine"))
+    api(project(":camera-engine"))
     api(project(":media-controller"))
     implementation(libs.datastore.preferences)
     implementation(libs.room.ktx)
