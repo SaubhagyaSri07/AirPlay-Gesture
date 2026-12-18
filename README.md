@@ -9,6 +9,7 @@ Control the music on your Android phone by moving your hand above it.
 [![CI](https://github.com/SaubhagyaSri07/airplay-gesture-controller/actions/workflows/ci.yml/badge.svg)](https://github.com/SaubhagyaSri07/airplay-gesture-controller/actions/workflows/ci.yml)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+[![Download](https://img.shields.io/github/v/release/SaubhagyaSri07/airplay-gesture-controller?label=Download&color=F0A860)](https://github.com/SaubhagyaSri07/airplay-gesture-controller/releases/latest)
 [![MIT licence](https://img.shields.io/badge/Licence-MIT-blue)](LICENSE)
 
 <img src="docs/screenshots/home.png" width="19%" alt="Home screen with the current song and gesture status"> <img src="docs/screenshots/library.png" width="19%" alt="Library of songs on the phone"> <img src="docs/screenshots/player.png" width="19%" alt="Player with queue"> <img src="docs/screenshots/gestures.png" width="19%" alt="Gesture settings"> <img src="docs/screenshots/library-light.png" width="19%" alt="Library in the light theme">
@@ -52,9 +53,7 @@ To avoid accidents, gestures are ignored while the phone is in a pocket, being m
 
 ## Install
 
-There is no published release yet, so [build the app](#build) first. Then:
-
-1. Copy the APK to the phone, open it and allow the installation.
+1. Download the APK from the [latest release](https://github.com/SaubhagyaSri07/airplay-gesture-controller/releases/latest) on your phone, open it and allow the installation.
 2. Open AIRPLAY and tap **Turn on detection**.
 3. In **Gestures**, run **Calibrate** in a lit room.
 4. On Xiaomi, Redmi and Poco phones, open AIRPLAY's **Settings**, turn **Autostart** on and set **Battery saver** to **No restrictions**. Otherwise the phone may stop detection in the background.

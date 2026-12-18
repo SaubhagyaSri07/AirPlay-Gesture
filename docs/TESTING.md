@@ -89,7 +89,7 @@ Home, Library, player, Gestures and Settings were checked by eye in the light th
 0.6.0 went black for a moment on every change on a Redmi Note 10, because Android restarted the screen. In 0.6.1 the screen is not restarted.
 
 ### Release build (0.6.2), same emulator
-Shrinking the code first broke the camera: MediaPipe's logger looks itself up by class name. With that fixed, the hand model loads, the camera runs, and covers and the built-in player work. Recognising a real hand has not been tested in a release build.
+Shrinking the code first broke the camera: MediaPipe's logger looks itself up by class name. With that fixed, the hand model loads, the camera runs, and covers and the built-in player work. Photos of a palm, a fist and swipes in both directions are recognised in a build shrunk the same way. A real hand has not been in front of a release build yet.
 
 ### Camera gestures (0.5.0), same emulator
 The recogniser was tested with photos of hands moved across camera-sized pictures.
