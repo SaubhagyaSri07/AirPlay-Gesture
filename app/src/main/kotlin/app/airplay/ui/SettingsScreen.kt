@@ -1,0 +1,123 @@
+package app.airplay.ui
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.airplay.BuildConfig
+import app.airplay.MainViewModel
+import app.airplay.coreui.Section
+import app.airplay.coreui.SettingRow
+
+@Composable
+fun ColumnScope.SettingsScreen(model: MainViewModel) {
+    val context = LocalContext.current
+    var notifications by remember { mutableStateOf(context.canNotify()) }
+    var unrestricted by remember { mutableStateOf(context.ignoresBatteryLimits()) }
+    // The user changes these in system settings and comes back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        notifications = context.canNotify()
+        unrestricted = context.ignoresBatteryLimits()
+    }
+
+    Text("Settings", style = MaterialTheme.typography.headlineMedium)
+
+    Section("Keep it running") {
+        SettingRow(
+            "Battery optimisation",
+            if (unrestricted) "Off for AIRPLAY. Detection can keep running."
+            else "Android may stop detection. Find AIRPLAY in the list and choose Don't optimise.",
+        ) {
+            TextButton(onClick = {
+                context.open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) || context.openAppInfo()
+            }) { Text("Open") }
+        }
+        if (isXiaomi) {
+            SettingRow("Autostart", "Xiaomi phones stop background apps unless Autostart is on.") {
+                TextButton(onClick = { context.open(MIUI_AUTOSTART) || context.openAppInfo() }) { Text("Open") }
+            }
+            SettingRow("Battery saver", "In the app info, set Battery saver to No restrictions.") {
+                TextButton(onClick = { context.openAppInfo() }) { Text("Open") }
+            }
+        }
+    }
+
+    Section("Permissions") {
+        SettingRow(
+            "Notifications",
+            if (notifications) "Allowed. Shows that detection is on, with a button to turn it off."
+            else "Not allowed. Detection still works, but you will not see that it is on.",
+        ) {
+            TextButton(onClick = {
+                context.open(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                ) || context.openAppInfo()
+            }) { Text("Open") }
+        }
+    }
+
+    Section("Media control") {
+        val sessions by model.sessions.collectAsStateWithLifecycle()
+        SettingRow(
+            "Notification access",
+            if (sessions.hasAccess) "Allowed. AIRPLAY can see and control the music app you choose."
+            else "Not allowed. Gestures still work, but Android picks which app receives them.",
+        ) {
+            TextButton(onClick = { context.openNotificationAccess(model.accessComponent) }) { Text("Open") }
+        }
+    }
+
+    Section("This phone") {
+        model.hardware.all.forEach { SettingRow(it.label, it.detail) }
+    }
+
+    Section("Privacy") {
+        SettingRow(
+            "Nothing leaves your phone",
+            "AIRPLAY has no internet permission. It reads the proximity sensor, and the accelerometer for a moment during a gesture. With notification access it also reads the song and app that are playing, and stores neither.",
+        )
+    }
+
+    Section("If gestures do not work") {
+        SettingRow("Find the sensor", "It sits next to the earpiece, at the top of the screen. Cases and screen protectors can block it.")
+        SettingRow("Nothing happens", "Start a song in your music app once, so Android knows where to send commands.")
+        SettingRow("Covers are missed", "Run calibration, then try the Relaxed pace.")
+    }
+
+    Text(
+        "Version ${BuildConfig.VERSION_NAME}",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private val isXiaomi = listOf(Build.MANUFACTURER, Build.BRAND).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
+
+private val MIUI_AUTOSTART = Intent().setComponent(
+    ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+)
+
+private fun Context.canNotify() = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+private fun Context.ignoresBatteryLimits() =
+    getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)

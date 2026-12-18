@@ -1,0 +1,78 @@
+# Test report: 0.2.1-m2
+
+**Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
+
+## Automated unit tests: 40 of 40 pass
+Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (9), noticing whether an app reacted (5). Android lint: 0 errors.
+
+## Emulator, Android 17 (API 37)
+The sensors were simulated. All passed.
+
+| Test | Result |
+|---|---|
+| Media keys reach a real media session that is playing (next, previous, pause) | Received |
+| Volume up, down, mute, unmute | Music stream changed |
+| One, two and three covers | Play/pause, next, previous sent |
+| 2 s cover, as in a pocket | Ignored |
+| Cover while the phone is upright | Rejected |
+| Another app in front | Gestures work |
+| Screen off | Gestures work |
+| Wake lock afterwards | Released |
+| Notification permission denied | Detection still works |
+| Calibration | Correct threshold, no stray command |
+| App process killed | Detection back after 3 s |
+| Rotation | No problem |
+| Off button in the app and in the notification | Detection stops |
+| Crashes | None |
+
+The emulator had no Spotify or YouTube Music playback. The media session test used a small test player.
+
+### Media sessions (M2), same emulator
+| Test | Result |
+|---|---|
+| Read song, artist, length and state from a real media session | Correct |
+| Next, previous, pause and play in the chosen app | Received |
+| Command the app does not allow | Reported, nothing sent |
+| Chosen app not active | Reported, nothing sent to another app |
+| Song change shows up live | Yes |
+| Simulated covers change the song in a test player | Yes |
+| App that ignores media keys | Falls back to transport controls |
+| App that never reacts | Reported as no response |
+| Notification access removed while running | No crash, falls back to media keys |
+
+Not tested: volume of music playing on another device, such as a speaker.
+
+## OnePlus Nord 5, Android 16: real hand covers, 2026-12-19
+Sensor: tcs3720, reports only 0 or 5 cm, can wake the phone.
+
+- The sensor registered 43 covers in about 2 minutes, with the screen on and off. No crashes.
+- With the original 0.6 s window, 16 of 19 gestures were recognised. Three were split because the gaps between covers were 629 to 658 ms.
+- The window is now 0.8 s. Replaying the same covers gives 19 of 19.
+- What was intended is inferred from the rhythm of the covers, not from notes.
+- One 2.9 s cover was ignored, as designed.
+- The last 7 gestures were made with the screen off. All were recognised.
+- Spotify was the app receiving media keys. YouTube Music was not installed.
+
+Second round by hand, with the 0.8 s window:
+
+- 5 double and 7 triple covers in a row, all recognised. Two doubles had gaps of 627 and 629 ms, which the old window would have split.
+- Pocket: the cover made while putting the phone away was rejected because the phone was not face up. The sensor then stayed covered for about 72 s with no commands sent. A longer pocket test has not been done.
+
+### M2 on the same phone
+- Spotify: gestures work with the app chosen through notification access (0.2.0).
+- Apple Music: 0.2.0 did not work. Android delivered the commands, but Apple Music ignored transport controls from AIRPLAY. It did obey a headset key sent from a computer.
+- 0.2.1 sends headset keys first, checks for a reaction and falls back. **Not yet confirmed with Apple Music.**
+
+## Needs the Poco M4 Pro
+- [ ] Installs and opens on Android 13
+- [ ] Settings shows the proximity sensor and whether it can wake the phone
+- [ ] 20 single, 20 double and 20 triple covers: note how many are recognised
+- [ ] Notification access can be granted, including the Restricted setting steps
+- [ ] Spotify: play/pause, next, previous
+- [ ] YouTube Music: play/pause, next, previous
+- [ ] Still works after 10 minutes with the screen off (tests MIUI's background limits)
+- [ ] No false triggers during 10 minutes in a pocket
+- [ ] Battery use over an hour with detection on, from the phone's battery screen
+
+## Not tested
+- A phone without a proximity sensor or accelerometer. The code handles both, but no such device was tried.

@@ -1,0 +1,130 @@
+package app.airplay
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.airplay.data.GestureSettings
+import app.airplay.gesture.CalibrationResult
+import app.airplay.gesture.Calibrator
+import app.airplay.gesture.HardwareInspector
+import app.airplay.gesture.ProximitySource
+import app.airplay.media.MediaCommand
+import app.airplay.media.CommandResult
+import app.airplay.media.chooseSession
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface CalibrationState {
+    data object Idle : CalibrationState
+    data object KeepClear : CalibrationState
+    data object Cover : CalibrationState
+    data class Finished(val result: CalibrationResult) : CalibrationState
+}
+
+class MainViewModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as AirplayApp
+
+    val hardware = HardwareInspector(app).inspect()
+    val status = GestureStatusHolder.status
+    val settings = app.settings.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GestureSettings())
+
+    /** Android offers no callback for this, so it is checked while a screen shows it. */
+    val musicActive = flow {
+        while (true) {
+            emit(app.commander.isMusicActive)
+            delay(1_000)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
+    /** Bumped when the user may have changed notification access in system settings. */
+    private val accessCheck = MutableStateFlow(0)
+
+    /** Media sessions of other apps, watched only while the app is on screen. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val sessions = accessCheck.flatMapLatest { app.sessions.observe() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), app.sessions.state())
+
+    /** The session gestures control right now. */
+    val target = combine(sessions, settings) { state, settings ->
+        state.sessions?.let { chooseSession(it, settings.targetPackage) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    val accessComponent get() = app.sessions.accessComponent
+
+    /** Feedback for the on-screen buttons. */
+    private val lastResult = MutableStateFlow<Pair<MediaCommand, CommandResult>?>(null)
+    val buttonResult = lastResult.asStateFlow()
+
+    private val calibrationState = MutableStateFlow<CalibrationState>(CalibrationState.Idle)
+    val calibration = calibrationState.asStateFlow()
+    private var calibrating: Job? = null
+
+    fun setEnabled(on: Boolean) {
+        viewModelScope.launch {
+            app.settings.update { it.copy(enabled = on) } // The running service stops itself when off.
+            if (on) GestureService.start(app)
+        }
+    }
+
+    fun restoreService() {
+        viewModelScope.launch {
+            if (app.settings.settings.first().enabled && !status.value.running) GestureService.start(app)
+        }
+    }
+
+    fun change(change: (GestureSettings) -> GestureSettings) {
+        viewModelScope.launch { app.settings.update(change) }
+    }
+
+    fun appName(packageName: String) = app.sessions.appName(packageName)
+
+    fun checkAccess() = accessCheck.update { it + 1 }
+
+    fun run(command: MediaCommand) {
+        viewModelScope.launch {
+            val pinned = app.settings.settings.first().targetPackage
+            lastResult.value = command to app.commander.execute(command, pinned)
+        }
+    }
+
+    /** The long cover it asks for is ignored by a running detector, so no music command fires. */
+    fun calibrate() {
+        calibrating?.cancel()
+        calibrating = viewModelScope.launch {
+            var latest: Float? = null
+            val reader = launch { ProximitySource(app).distances().catch { }.collect { latest = it } }
+            suspend fun sample(): List<Float> {
+                delay(1_500) // Time to read the instruction and move.
+                return buildList { repeat(20) { latest?.let(::add); delay(100) } }
+            }
+            calibrationState.value = CalibrationState.KeepClear
+            val far = sample()
+            calibrationState.value = CalibrationState.Cover
+            val near = sample()
+            reader.cancel()
+            val result = Calibrator.calibrate(far, near)
+            if (result is CalibrationResult.Success) {
+                app.settings.update { it.copy(thresholdCm = result.threshold.thresholdCm) }
+            }
+            calibrationState.value = CalibrationState.Finished(result)
+        }
+    }
+
+    fun cancelCalibration() {
+        calibrating?.cancel()
+        calibrationState.value = CalibrationState.Idle
+    }
+}
