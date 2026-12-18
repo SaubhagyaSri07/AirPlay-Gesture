@@ -31,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.airplay.LibraryViewModel
 import app.airplay.MainViewModel
 import app.airplay.coreui.R
-import app.airplay.coreui.SwipeDownToClose
 
 private enum class Tab(val label: String, val icon: Int) {
     HOME("Home", R.drawable.ic_home),
@@ -85,9 +84,7 @@ fun AirplayRoot(model: MainViewModel, library: LibraryViewModel, onToggle: (Bool
             enter = slideInVertically { it },
             exit = slideOutVertically { it },
         ) {
-            SwipeDownToClose(playerOpen, onClose = { playerOpen = false }) {
-                PlayerScreen(library, onClose = { playerOpen = false })
-            }
+            PlayerScreen(library, onClose = { playerOpen = false })
         }
     }
 }

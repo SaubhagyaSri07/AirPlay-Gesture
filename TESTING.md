@@ -1,4 +1,4 @@
-# Test report: 0.5.1
+# Test report: 0.5.2
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
@@ -57,7 +57,6 @@ Five generated songs with tags and artwork were copied to the emulator's Music f
 | Delete refused in Android's dialog | Song stays |
 | Delete allowed | File, queue entry, playlists and favourites updated |
 | Remove from Favourites by swiping | File is kept |
-| Swipe the player down to close: from the middle, by flicking, small pull, inside the queue | Correct |
 | Missing file in the queue | Skipped, music continues |
 | Playlists: create, rename, delete, order, no duplicates | Correct |
 | Favourites: add, remove, newest first | Correct |
@@ -105,6 +104,7 @@ Not tested: the case where Android refuses to restart the camera in the backgrou
 - 0.5.0 camera gestures by hand: all six work. The log has 7 palms, 2 fists, 2 swipes right, 1 left, 11 volume-up steps and 37 volume-down steps. No crashes and no camera failures.
 - Attempts were not counted, so this is not an accuracy figure. Swipes have had little testing. The many volume-down steps may include hands being lowered or taken away.
 - 0.5.0 problem: swiping the player down also covered the light sensor, which paused or resumed the music. The log shows two such covers while the page was swiped. 0.5.1 ignores gestures while AIRPLAY is touched and for 1.5 s after. Confirmed on the emulator, not yet on the phone.
+- 0.5.1 problem: after opening and closing the player a few times with the swipe-down gesture, the screen stopped reacting. The player was still covering the screen but was not drawn, so it took every touch. This did not happen on the Android 17 emulator. 0.5.2 removes the swipe-down gesture.
 - Processor use with the camera on was 24% of one core in a single reading. Battery use has not been measured.
 
 ## OnePlus Nord 5, Android 16: real hand covers, 2026-12-19

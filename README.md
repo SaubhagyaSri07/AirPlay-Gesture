@@ -65,7 +65,6 @@ artwork inside the files. Copy music to the phone's `Music` folder to add it.
 - Swipe a song left to add it to a playlist or delete it. Deleting removes the file from the phone for good, and Android
   asks first. Inside a playlist or Favourites, the button only removes the song from that list.
 - The menu next to a song also has Play next, Add to queue and Add to favourites.
-- Swipe the full player down to close it.
 - Tap the bar at the bottom for the full player: seek, shuffle, repeat, favourite and the queue.
 - In the queue, drag the three lines to reorder songs, or swipe left to remove one. It always shows the real play order, also while shuffling.
 - Music keeps playing in the background, with controls in the notification, on the lock screen and on Bluetooth devices.
