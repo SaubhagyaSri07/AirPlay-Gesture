@@ -1,9 +1,9 @@
-# Test report: 0.2.1-m2
+# Test report: 0.3.0-m3
 
 **Not yet tested on the Poco M4 Pro, the target phone.** A first hand test was done on a OnePlus Nord 5.
 
-## Automated unit tests: 40 of 40 pass
-Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (9), noticing whether an app reacted (5). Android lint: 0 errors.
+## Automated unit tests: 44 of 44 pass
+Cover counting (11), replay of covers recorded by hand (1), settings storage (4), calibration (4), posture guard (5), media key mapping (1), app choice and supported commands (9), noticing whether an app reacted (5), album and artist grouping (4). Android lint: 0 errors.
 
 ## Emulator, Android 17 (API 37)
 The sensors were simulated. All passed.
@@ -42,6 +42,25 @@ The emulator had no Spotify or YouTube Music playback. The media session test us
 
 Not tested: volume of music playing on another device, such as a speaker.
 
+### Built-in player (M3), same emulator
+Five generated songs with tags and artwork were copied to the emulator's Music folder.
+
+| Test | Result |
+|---|---|
+| Title, artist, album, track number and artwork read from the files | Correct |
+| Play, pause, next, previous, seek, shuffle, repeat modes | Correct |
+| Play next, remove from queue, jump in queue | Correct |
+| Missing file in the queue | Skipped, music continues |
+| Playlists: create, rename, delete, order, no duplicates | Correct |
+| Favourites: add, remove, newest first | Correct |
+| Covers control the built-in player, in the background and with the screen off | Yes |
+| The same without notification access | Yes |
+| Notification shows song and controls | Yes |
+| App swiped away while playing | Music and gestures continue |
+
+Not tested: Bluetooth buttons, pausing for phone calls, unplugging headphones, very large libraries.
+The playback tests in `music-engine` need at least three songs of ten seconds or more on the device, and are skipped otherwise.
+
 ## OnePlus Nord 5, Android 16: real hand covers, 2026-12-19
 Sensor: tcs3720, reports only 0 or 5 cm, can wake the phone.
 
@@ -61,7 +80,7 @@ Second round by hand, with the 0.8 s window:
 ### M2 on the same phone
 - Spotify: gestures work with the app chosen through notification access (0.2.0).
 - Apple Music: 0.2.0 did not work. Android delivered the commands, but Apple Music ignored transport controls from AIRPLAY. It did obey a headset key sent from a computer.
-- 0.2.1 sends headset keys first, checks for a reaction and falls back. **Not yet confirmed with Apple Music.**
+- 0.2.1 sends headset keys first, checks for a reaction and falls back. Confirmed by hand: 4 gestures in Apple Music and 11 in Spotify, covering play/pause, next and previous. The app reacted every time, to the first method tried.
 
 ## Needs the Poco M4 Pro
 - [ ] Installs and opens on Android 13
@@ -70,6 +89,8 @@ Second round by hand, with the 0.8 s window:
 - [ ] Notification access can be granted, including the Restricted setting steps
 - [ ] Spotify: play/pause, next, previous
 - [ ] YouTube Music: play/pause, next, previous
+- [ ] Library shows the songs on the phone, and they play
+- [ ] Bluetooth buttons and lock-screen controls work
 - [ ] Still works after 10 minutes with the screen off (tests MIUI's background limits)
 - [ ] No false triggers during 10 minutes in a pocket
 - [ ] Battery use over an hour with detection on, from the phone's battery screen

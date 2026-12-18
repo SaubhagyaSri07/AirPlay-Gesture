@@ -16,5 +16,11 @@ android {
 }
 
 dependencies {
-    // Media3 playback arrives in milestone M3.
+    api(libs.coroutines.android)
+    implementation(libs.core.ktx)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

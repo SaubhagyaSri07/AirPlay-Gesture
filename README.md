@@ -1,7 +1,7 @@
 # AIRPLAY: gesture music controller
 
 Control music by passing a hand over the top of an Android phone.
-Milestones M1 and M2 are done: proximity gestures, and control of any app that has an Android media session, such as Spotify or YouTube Music.
+It controls any app that has an Android media session, such as Spotify or Apple Music, and has its own player for music stored on the phone. Camera gestures are the next milestone.
 
 | Gesture | Default action |
 |---|---|
@@ -35,17 +35,29 @@ Android 13 and later may show "Restricted setting" because the app was installed
 
 Without access, gestures still work, and Android sends them to the app that played last.
 
+## Play music stored on the phone
+
+Open the **Library** tab and allow access to your music. AIRPLAY shows the songs Android has indexed, with the tags and
+artwork inside the files. Copy music to the phone's `Music` folder to add it.
+
+- Browse songs, albums, artists, playlists and favourites. The menu next to a song has Play next, Add to queue and Add to playlist.
+- Tap the bar at the bottom for the full player: seek, shuffle, repeat, favourite and the queue.
+- Music keeps playing in the background, with controls in the notification, on the lock screen and on Bluetooth devices.
+- Gestures control the built-in player like any other app.
+
 ## Permissions
 
 | Permission | Why |
 |---|---|
 | Notifications | Shows that detection is on, with an off button. Optional. |
+| Music and audio | Plays the music on the phone. Only the Library tab needs it. |
+| Foreground service (media playback) | Keeps music playing in the background |
 | Foreground service (special use) | Keeps detection running while other apps are open |
 | Wake lock | Keeps the processor awake for at most 3 s after a cover, so gestures finish with the screen off |
 | Notification access | Shows the current song and lets you choose the app. Optional. On Android 12 and later, AIRPLAY asks Android to send it no notifications; on older versions it ignores them. |
 | Vibrate | Confirms a gesture |
 
-There is no internet, camera or storage permission in this version.
+There is no internet or camera permission in this version.
 
 ## Build
 
@@ -60,9 +72,9 @@ Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 
 - `gesture-engine`: cover counting, calibration, posture guard, sensors. No UI.
 - `media-controller`: finds media sessions, chooses the app, sends commands and volume changes.
-- `data`: saved settings.
+- `data`: saved settings, playlists and favourites (Room).
 - `core-ui`: theme and shared components.
-- `music-engine`: empty until the built-in player in M3.
+- `music-engine`: music library scanner, artwork and the Media3 playback service.
 - `app`: screens and the background service.
 
 ## Known limitations
@@ -73,4 +85,7 @@ Compose is pinned to BOM 2026.09.00 because BOM 2026.12.00 needs SDK 37.1.
 - Some apps share artwork only as a link. AIRPLAY then shows a placeholder.
 - Detection does not start by itself after a reboot. Open AIRPLAY once.
 - If no music app has been used since a reboot, there may be nothing to receive a command.
+- The queue is not kept when Android stops the player. Playlists and favourites are.
+- The queue cannot be reordered by dragging. Use Play next instead.
+- If a music file is moved or renamed, Android may treat it as a new song, and it drops out of playlists.
 - The release APK needs a signing key, which has not been created.

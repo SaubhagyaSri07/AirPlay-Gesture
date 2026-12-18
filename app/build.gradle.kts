@@ -10,8 +10,8 @@ android {
         applicationId = "app.airplay.gesture"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.2.1-m2"
+        versionCode = 4
+        versionName = "0.3.0-m3"
     }
     buildFeatures { buildConfig = true }
     compileOptions {
@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":data"))
     implementation(project(":media-controller"))
+    implementation(project(":music-engine"))
     implementation(project(":gesture-engine"))
     implementation(libs.core.ktx)
     implementation(libs.activity.compose)

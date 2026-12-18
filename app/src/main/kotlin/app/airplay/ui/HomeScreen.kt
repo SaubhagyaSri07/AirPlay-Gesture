@@ -26,7 +26,12 @@ import app.airplay.coreui.SettingRow
 import app.airplay.gesture.ProximityGesture
 
 @Composable
-fun ColumnScope.HomeScreen(model: MainViewModel, onToggle: (Boolean) -> Unit, openApps: () -> Unit) {
+fun ColumnScope.HomeScreen(
+    model: MainViewModel,
+    onToggle: (Boolean) -> Unit,
+    openApps: () -> Unit,
+    openPlayer: () -> Unit,
+) {
     val status by model.status.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val available = model.hardware.proximity.present
@@ -79,7 +84,7 @@ fun ColumnScope.HomeScreen(model: MainViewModel, onToggle: (Boolean) -> Unit, op
         }
     }
 
-    NowPlaying(model, openApps)
+    NowPlaying(model, openApps, openPlayer)
 
     Section("Your gestures") {
         ProximityGesture.entries.forEach { SettingRow(it.label, settings.commandFor(it).label) }

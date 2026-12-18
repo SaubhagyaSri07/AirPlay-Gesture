@@ -3,6 +3,7 @@ package app.airplay.ui
 import android.os.SystemClock
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,7 +42,8 @@ import app.airplay.media.MediaSessionInfo
 import kotlinx.coroutines.delay
 
 @Composable
-fun NowPlaying(model: MainViewModel, openApps: () -> Unit) {
+fun NowPlaying(model: MainViewModel, openApps: () -> Unit, openPlayer: () -> Unit) {
+    val ownPackage = LocalContext.current.packageName
     val state by model.sessions.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val target by model.target.collectAsStateWithLifecycle()
@@ -52,7 +55,8 @@ fun NowPlaying(model: MainViewModel, openApps: () -> Unit) {
     Section("Now playing") {
         when {
             session != null -> {
-                SongRow(session)
+                val openOwn = Modifier.clickable(onClickLabel = "Open player", onClick = openPlayer)
+                SongRow(session, if (session.packageName == ownPackage) openOwn else Modifier)
                 Progress(session)
             }
             !state.hasAccess -> SettingRow(
@@ -101,9 +105,9 @@ fun NowPlaying(model: MainViewModel, openApps: () -> Unit) {
 }
 
 @Composable
-private fun SongRow(session: MediaSessionInfo) {
+private fun SongRow(session: MediaSessionInfo, modifier: Modifier) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        modifier.fillMaxWidth().padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -174,7 +178,7 @@ private fun Progress(session: MediaSessionInfo) {
 private val PROBLEMS =
     setOf(CommandOutcome.UNSUPPORTED, CommandOutcome.APP_NOT_ACTIVE, CommandOutcome.NO_RESPONSE, CommandOutcome.FAILED)
 
-private fun clock(ms: Long): String {
+internal fun clock(ms: Long): String {
     val seconds = ms / 1000
     val tail = "%02d:%02d".format(seconds / 60 % 60, seconds % 60)
     return if (seconds >= 3600) "${seconds / 3600}:$tail" else tail.removePrefix("0")

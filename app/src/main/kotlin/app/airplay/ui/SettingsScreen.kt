@@ -28,7 +28,7 @@ import app.airplay.coreui.Section
 import app.airplay.coreui.SettingRow
 
 @Composable
-fun ColumnScope.SettingsScreen(model: MainViewModel) {
+fun ColumnScope.SettingsScreen(model: MainViewModel, hasAudio: Boolean) {
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(context.canNotify()) }
     var unrestricted by remember { mutableStateOf(context.ignoresBatteryLimits()) }
@@ -73,6 +73,14 @@ fun ColumnScope.SettingsScreen(model: MainViewModel) {
                 ) || context.openAppInfo()
             }) { Text("Open") }
         }
+    }
+
+    Section("Music files") {
+        SettingRow(
+            "Read audio files",
+            if (hasAudio) "Allowed. The Library tab shows the music stored on this phone."
+            else "Not allowed. Only the Library tab needs it.",
+        ) { TextButton(onClick = { context.openAppInfo() }) { Text("Open") } }
     }
 
     Section("Media control") {

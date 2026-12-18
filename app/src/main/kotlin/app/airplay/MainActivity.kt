@@ -14,6 +14,7 @@ import app.airplay.ui.AirplayRoot
 
 class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
+    private val library: LibraryViewModel by viewModels()
 
     // Detection works without this permission; only its notification would be hidden.
     private val askNotifications =
@@ -24,7 +25,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         setContent {
-            AirplayTheme { AirplayRoot(model, onToggle = ::toggle) }
+            AirplayTheme { AirplayRoot(model, library, onToggle = ::toggle) }
         }
     }
 
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
         // Battery managers may have stopped the service since the last visit.
         model.restoreService()
         model.checkAccess()
+        library.checkPermission()
     }
 
     private fun toggle(on: Boolean) {
